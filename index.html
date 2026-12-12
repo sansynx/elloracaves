@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#181714" />
+    <meta
+      name="description"
+      content="Explore the making of Kailasa Temple at Ellora, India. Follow seven stages of the excavation and orbit the carved monument in 3D."
+    />
+    <title>Ellora Caves · Kailasa Temple</title>
+    <link rel="icon" href="/assets/images/mark.svg" />
+  </head>
+  <body class="intro">
+    <canvas
+      id="stage"
+      tabindex="0"
+      aria-label="Kailasa Temple in 3D. Arrow keys rotate, plus and minus zoom. Space pauses or resumes."
+    ></canvas>
+    <div class="shade"></div>
+    <div id="veil"></div>
+    <header>
+      <button class="brand" id="brand" aria-label="Return to opening">
+        <img src="/assets/images/mark.svg" alt="" />Ellora
+      </button>
+      <nav aria-label="Tour">
+        <button id="guide" aria-label="Field notes" title="Field notes" hidden>
+          <i data-lucide="book-open"></i>Field notes
+        </button>
+        <button
+          id="sound"
+          class="disc"
+          aria-pressed="false"
+          aria-label="Enable sound"
+          title="Enable sound"
+        >
+          <i data-lucide="volume-x"></i><i data-lucide="volume-2"></i>
+        </button>
+        <button
+          class="disc"
+          id="full"
+          aria-label="Toggle fullscreen"
+          title="Fullscreen"
+        >
+          <i data-lucide="maximize"></i>
+        </button>
+      </nav>
+    </header>
+    <section id="opening">
+      <div class="kicker">Cave 16 &nbsp; · &nbsp; Maharashtra, India</div>
+      <h1>Kailasa <em>Temple</em></h1>
+    </section>
+    <div id="markers"></div>
+    <aside class="tools" aria-label="Camera">
+      <button class="disc" id="more" aria-label="Zoom in" title="Zoom in">
+        <i data-lucide="plus"></i>
+      </button>
+      <button class="disc" id="less" aria-label="Zoom out" title="Zoom out">
+        <i data-lucide="minus"></i>
+      </button>
+      <button class="disc" id="home" aria-label="Reset view" title="Reset view">
+        <i data-lucide="rotate-ccw"></i>
+      </button>
+      <button
+        class="disc"
+        id="focus"
+        aria-label="Hide interface"
+        title="Hide interface"
+      >
+        <i data-lucide="eye"></i><i data-lucide="eye-off"></i>
+      </button>
+    </aside>
+    <section id="detail" hidden>
+      <button id="dismiss" aria-label="Close detail">
+        <i data-lucide="x"></i>
+      </button>
+      <h2 id="name"></h2>
+      <p id="description"></p>
+    </section>
+    <footer>
+      <div class="above">
+        <div class="timeline-title">Construction timeline</div>
+        <button id="replay" hidden>
+          <i data-lucide="rotate-ccw"></i> Replay
+        </button>
+        <div class="hint">
+          <i data-lucide="orbit"></i
+          ><span class="mouse"
+            >Drag to orbit &nbsp; · &nbsp; Scroll to zoom</span
+          ><span class="finger"
+            >Drag to rotate &nbsp; · &nbsp; Pinch to zoom</span
+          >
+        </div>
+      </div>
+      <div id="ruler">
+        <div id="line"></div>
+        <div id="ticks"></div>
+        <input
+          type="range"
+          min="0"
+          max="6"
+          value="6"
+          step=".01"
+          id="seek"
+          aria-label="Construction stage"
+        />
+        <div id="stops"></div>
+        <div id="cursor"></div>
+      </div>
+    </footer>
+    <dialog id="notes" aria-labelledby="notes-heading">
+      <div class="head">
+        <span class="folio"><i data-lucide="book-open"></i> Field notes</span>
+        <button id="close" aria-label="Close field notes">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="sections" role="group" aria-label="Field notes sections">
+        <button aria-pressed="true" data-page="history">
+          <i data-lucide="landmark"></i> History
+        </button>
+        <button aria-pressed="false" data-page="architecture">
+          <i data-lucide="scan-eye"></i> Details
+        </button>
+        <button aria-pressed="false" data-page="reading">
+          <i data-lucide="library"></i> Sources
+        </button>
+      </div>
+      <div class="paper">
+        <div id="pages" tabindex="0" aria-label="Read field notes">
+          <article id="history">
+            <div class="plate">
+              <small>01 &nbsp; / &nbsp; Maharashtra</small>
+              <h2 id="notes-heading">Ellora Caves</h2>
+            </div>
+            <p class="lead">
+              Along a basalt cliff in western India, Buddhist, Hindu and Jain
+              communities carved monasteries and temples side by side.
+            </p>
+            <p>
+              Ellora’s 34 principal caves stretch for more than two kilometres.
+              Twelve are Buddhist, seventeen Hindu and five Jain. The largest,
+              Cave 16, takes its name from Mount Kailasa, the mountain home of
+              Shiva.
+            </p>
+            <h3>Who commissioned Kailasa?</h3>
+            <p>
+              Most scholars associate the main excavation with Krishna I, a
+              Rashtrakuta king who ruled around 756–773 CE. A later copper plate
+              names a royal patron of a Shiva temple at Elapura, the old name
+              for Ellora. No dedication at the cave itself gives a precise date.
+            </p>
+            <h3>How did the carvers work?</h3>
+            <div id="sequence"></div>
+            <h3>What remains today?</h3>
+            <p>
+              The temple still stands. Water seepage, weathering and the loss of
+              painted plaster have altered its surfaces. UNESCO inscribed the
+              Ellora Caves on the World Heritage List in 1983.
+            </p>
+            <button class="next" data-page="architecture">
+              Explore the architecture <i data-lucide="arrow-right"></i>
+            </button>
+          </article>
+          <article id="architecture" hidden>
+            <small>02 &nbsp; / &nbsp; Cave 16</small>
+            <h2>Look closer</h2>
+            <p>Choose a detail to turn the model towards it.</p>
+            <div id="places"></div>
+            <h3>Moving around</h3>
+            <dl>
+              <dt><i data-lucide="orbit"></i>Rotate</dt>
+              <dd>
+                Drag with one finger or the mouse. Move vertically to tilt.
+              </dd>
+              <dt><i data-lucide="zoom-in"></i>Zoom</dt>
+              <dd>
+                Spread or pinch two fingers, scroll the wheel or press + and −.
+              </dd>
+              <dt><i data-lucide="move"></i>Pan</dt>
+              <dd>Slide two fingers together or hold Shift while dragging.</dd>
+              <dt><i data-lucide="rotate-ccw"></i>Reset</dt>
+              <dd>Use the circular arrow to return to the current view.</dd>
+            </dl>
+            <p>
+              Drag the timeline to revisit a stage. Space pauses and resumes
+              playback when the scene has focus.
+            </p>
+          </article>
+          <article id="reading" hidden>
+            <small>03 &nbsp; / &nbsp; Bibliography</small>
+            <h2>Sources</h2>
+            <p>
+              This exterior reconstruction follows published plans and
+              photographs. The carving sequence, reliefs, colours and nearby
+              landscape are interpretations. Individual cuts cannot be assigned
+              exact years.
+            </p>
+            <h3>Site and history</h3>
+            <a href="https://en.wikipedia.org/wiki/Ellora_Caves"
+              >Ellora Caves<span>Wikipedia</span></a
+            >
+            <a href="https://en.wikipedia.org/wiki/Kailasa_Temple,_Ellora"
+              >Kailasa Temple, Ellora<span>Wikipedia</span></a
+            >
+            <a href="https://whc.unesco.org/en/list/243/"
+              >Ellora Caves<span>UNESCO World Heritage Centre</span></a
+            >
+            <h3>Architecture and conservation</h3>
+            <a
+              href="https://temple.deleuzeinindia.org/wp-content/uploads/2023/08/Dhaky-et-al.-1983-Encyclopaedia-of-Indian-temple-architecture.pdf#page=129"
+              >Encyclopaedia of Indian Temple Architecture<span
+                >Plan and excavation · PDF</span
+              ></a
+            >
+            <a href="https://www.sahapedia.org/the-architecture-of-ellora-caves"
+              >The Architecture of Ellora Caves<span>Sahapedia</span></a
+            >
+            <a href="https://whc.unesco.org/document/162846"
+              >State of conservation<span>UNESCO · 2003</span></a
+            >
+          </article>
+        </div>
+        <div id="rail"><div id="thumb"></div></div>
+      </div>
+    </dialog>
+    <div id="loading"><img src="/assets/images/mark.svg" alt="" />Ellora</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
