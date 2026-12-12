@@ -1,5 +1,4 @@
 import { Stone, rng, smooth, type V } from "./stone";
-import { pillar } from "./carvings";
 
 // West is +Z. Sweep a single open profile around the court, including both
 // rear bends. Shared samples prevent gaps between the rock and the plateau.
@@ -135,32 +134,6 @@ export function hillside() {
     }
     prev = row;
   }
-  function gallery(
-    x: number,
-    z: number,
-    angle: number,
-    n: number,
-    span: number,
-  ) {
-    for (let j = 0; j <= n; j++) {
-      const u = (j / n - 0.5) * span;
-      b.at(
-        x + Math.cos(angle) * u,
-        0,
-        z - Math.sin(angle) * u,
-        angle,
-        1,
-        () => {
-          pillar(b, 0, 0.27, 0, 4.7, 0.985);
-          b.box(0, 0.01, -1.44, span / n + 0.065, 0.34, 4.21, 0.85);
-          b.box(0, 4.784, -0.456, span / n + 0.078, 0.744, 2.17, 0.76);
-          if (j % 4 === 0) b.box(0, 0, -1.78, 1.44, 5.03, 3.73, 0.51);
-        },
-      );
-    }
-  }
-  for (const s of [-1, 1]) gallery(s * 23.18, 2.5, (-s * Math.PI) / 2, 21, 74);
-  gallery(0, -41.14, 0, 10, 35);
   // A low, irregular horizon across the open side of the court. Keep the
   // approach level near the gate and raise only the distant valley floor.
   b.box(0, -2.24, 87, 730, 2.12, 92, 1.753);

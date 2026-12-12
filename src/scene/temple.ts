@@ -199,8 +199,37 @@ function bridge(b: Stone, z: number, d: number) {
     b.box(s * 1.719, 7.31, z, 0.384, 0.186, d);
   }
 }
+function galleries(b: Stone) {
+  function gallery(
+    x: number,
+    z: number,
+    angle: number,
+    n: number,
+    span: number,
+  ) {
+    for (let j = 0; j <= n; j++) {
+      const u = (j / n - 0.5) * span;
+      b.at(
+        x + Math.cos(angle) * u,
+        0,
+        z - Math.sin(angle) * u,
+        angle,
+        1,
+        () => {
+          pillar(b, 0, 0.27, 0, 4.7, 0.985);
+          b.box(0, 0.01, -1.44, span / n + 0.065, 0.34, 4.21, 0.85);
+          b.box(0, 4.784, -0.456, span / n + 0.078, 0.744, 2.17, 0.76);
+          if (j % 4 === 0) b.box(0, 0, -1.78, 1.44, 5.03, 3.73, 0.51);
+        },
+      );
+    }
+  }
+  for (const s of [-1, 1]) gallery(s * 23.18, 2.5, (-s * Math.PI) / 2, 21, 74);
+  gallery(0, -41.14, 0, 10, 35);
+}
 export function temple() {
   const b = new Stone();
+  galleries(b);
   platform(b, 0, -15.85, 24.18, 18.9);
   platform(b, 0, 1, 17.626, 16.11);
   shrineWalls(b, 0, -15.42, 12.79, 12.782, 3);

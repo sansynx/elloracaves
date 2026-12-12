@@ -9,7 +9,7 @@ export const chapters: {
     short: "Hillside",
     title: "The basalt hill",
     body: "Successive lava flows formed the layers of Deccan basalt. At Ellora the slope gave carvers access to the rock from above as well as from the cliff face.",
-    view: { angle: 0.41, alt: 0.58, range: 114, look: [0, 18, 0] },
+    view: { angle: 0.31, alt: 0.56, range: 139, look: [0, 18, 2] },
   },
   {
     short: "Trenches",
@@ -27,19 +27,19 @@ export const chapters: {
     short: "Shaping",
     title: "From the top down",
     body: "The high point became the crown above Shiva’s sanctuary. Working downwards, carvers reserved broad masses for the hall, the Nandi pavilion and the western gate.",
-    view: { angle: 1.01, alt: 0.615, range: 97, look: [0, 12, 0] },
+    view: { angle: 1.01, alt: 0.615, range: 111, look: [0, 13, 1] },
   },
   {
     short: "Carving",
     title: "Stone into sculpture",
     body: "Carvers opened passages beneath the bridges and shaped the colonnades. Along the base, rows of elephants appear to carry the weight of the temple.",
-    view: { angle: 0.64, alt: 0.336, range: 74, look: [0, 10, -3] },
+    view: { angle: 0.64, alt: 0.336, range: 99, look: [0, 13, -3] },
   },
   {
     short: "Colour",
     title: "Traces of colour",
     body: "Fragments of painted plaster survive at Kailasa. The colour study here imagines how lime plaster and mineral pigments could have transformed the stone. The original palette is uncertain.",
-    view: { angle: -0.45, alt: 0.5, range: 91, look: [0, 12, -4] },
+    view: { angle: -0.45, alt: 0.5, range: 111, look: [0, 12, -2] },
   },
   {
     short: "Present day",

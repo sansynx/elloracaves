@@ -11,7 +11,7 @@ import {
 } from "./materials/rock";
 import { sky } from "./materials/sky";
 import { canopy } from "./materials/foliage";
-import { excavation } from "./quarry";
+import { carvingLevel, excavation } from "./quarry";
 import { hillside } from "./terrain";
 import { trees } from "./vegetation";
 import { temple } from "./temple";
@@ -32,6 +32,7 @@ export class Viewer {
   private aim = new T.Vector3(...home.look);
   private offset = new T.Vector3();
   private target = new T.Vector3();
+  private sight = new T.Vector3();
   private angle = home.angle;
   private alt = home.alt;
   private range = home.range;
@@ -45,6 +46,7 @@ export class Viewer {
   private framing = 1;
   private wide = true;
   private monuments: T.Mesh;
+  private reveal = new T.Plane(new T.Vector3(0, 1, 0), -36);
 
   constructor(canvas: HTMLCanvasElement, touch: () => void) {
     const renderer = (this.renderer = new T.WebGLRenderer({
@@ -80,7 +82,7 @@ export class Viewer {
     scene.add(
       bounce,
       sun,
-      new T.HemisphereLight("#c4dcfc", "#d9a883", 0.97),
+      new T.HemisphereLight("#f9e1c9", "#ce9467", 0.99),
       sky(stone),
     );
     scene.fog = new T.FogExp2("#e6c19a", 0.0021);
@@ -101,7 +103,11 @@ export class Viewer {
     add(hillside(), "land");
     const crowns = new T.Mesh(woodland.geometry, canopy(carve));
     scene.add(crowns);
-    this.monuments = add(temple(), "temple");
+    renderer.localClippingEnabled = true;
+    const monument = add(temple(), "temple");
+    monument.material.clippingPlanes = [this.reveal];
+    monument.material.clipShadows = true;
+    this.monuments = monument;
     this.cut = add(this.quarry.geometry, "cut");
     const resize = () => {
       const w = innerWidth,
@@ -166,7 +172,7 @@ export class Viewer {
     this.go({
       angle: mix(a.angle, b.angle),
       alt: mix(a.alt, b.alt) + arc * 0.31,
-      range: mix(a.range, b.range) + arc * 39,
+      range: mix(a.range, b.range) + arc * 29,
       look: a.look.map(
         (v, j) => mix(v, b.look[j]) + (j === 2 ? arc * 17 : 0),
       ) as V,
@@ -216,7 +222,8 @@ export class Viewer {
     if (t !== this.last) {
       finish(smooth(t - 4) * (1 - smooth(t - 5)));
       this.cut.visible = t < 4;
-      this.monuments.visible = t > 2.14;
+      this.monuments.visible = t > 3;
+      this.reveal.constant = -carvingLevel(t);
       if (t < 4) {
         this.quarry.update(t);
         this.renderer.shadowMap.needsUpdate = true;
@@ -235,20 +242,29 @@ export class Viewer {
       innerWidth,
       innerHeight,
     );
+    // At the back of an uncut hill, a sightline to the eventual court
+    // floor crosses the rim. Tilt the orbit up until the trenches are visible.
+    const slope =
+      (1 - smooth((t - 1.55) / 0.92)) *
+      smooth((1 - Math.cos(this.angle)) / 0.7);
+    const elevation = this.alt + Math.max(0, 0.66 - this.alt) * slope;
     const r = this.range,
-      c = Math.cos(this.alt);
+      c = Math.cos(elevation);
+    this.sight.copy(this.aim);
+    this.sight.y += Math.max(0, 25 - this.aim.y) * slope;
     cam.position
       .set(
         Math.sin(this.angle) * c * r,
-        Math.sin(this.alt) * r,
+        Math.sin(elevation) * r,
         Math.cos(this.angle) * c * r,
       )
-      .add(this.aim);
-    cam.position.y += clearance(cam.position, t);
-    cam.lookAt(this.aim);
+      .add(this.sight);
+    // Hold the cutaway fixed while raising the camera, so a correction
+    // cannot pull the foreground back up through the lens.
+    cutaway(cam.position, this.sight, t);
+    cam.position.y += clearance(cam.position, t, carve.value);
+    cam.lookAt(this.sight);
     cam.updateMatrixWorld();
-    // Cut away the near hillside when the camera drops behind the cliff.
-    cutaway(cam.position, this.aim, t);
     this.renderer.render(this.scene, cam);
     return true;
   }

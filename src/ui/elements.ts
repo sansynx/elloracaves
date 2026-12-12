@@ -1,5 +1,7 @@
 import {
   BookOpen,
+  Hand,
+  MousePointerClick,
   VolumeX,
   Volume2,
   Plus,
@@ -22,6 +24,8 @@ export function icons() {
   createIcons({
     icons: {
       BookOpen,
+      Hand,
+      MousePointerClick,
       VolumeX,
       Volume2,
       Plus,

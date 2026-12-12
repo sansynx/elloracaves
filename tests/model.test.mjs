@@ -10,14 +10,19 @@ const loader = await createServer({
 });
 after(() => loader.close());
 const { clearance } = await loader.ssrLoadModule("/src/scene/framing.ts");
-const { excavation } = await loader.ssrLoadModule("/src/scene/quarry.ts");
-const { hillside } = await loader.ssrLoadModule("/src/scene/terrain.ts");
+const { excavation, carvingLevel } = await loader.ssrLoadModule(
+  "/src/scene/quarry.ts",
+);
+const { hillside, plateau } = await loader.ssrLoadModule(
+  "/src/scene/terrain.ts",
+);
 const { temple } = await loader.ssrLoadModule("/src/scene/temple.ts");
 const { bindGestures } = await loader.ssrLoadModule(
   "/src/interaction/gestures.ts",
 );
 
-const { Tour } = await loader.ssrLoadModule("/src/story/tour.ts");
+const { Tour, secondsPerStep } =
+  await loader.ssrLoadModule("/src/story/tour.ts");
 const { levels } = await loader.ssrLoadModule("/src/audio/soundscape.ts");
 test("The cut removes rock continuously and scrubs back deterministically", () => {
   const quarry = excavation();
@@ -25,14 +30,19 @@ test("The cut removes rock continuously and scrubs back deterministically", () =
   quarry.update(0);
   const initial = points.array.slice();
   const highest = initial.slice();
-  for (let step = 1; step <= 24; step++) {
-    quarry.update(step / 6);
+  for (let step = 1; step <= 4 * secondsPerStep * 60; step++) {
+    const stage = step / (secondsPerStep * 60);
+    quarry.update(stage);
+    const limit = carvingLevel(stage);
     for (let j = 1; j < initial.length; j += 3) {
       const y = points.array[j];
-      assert.ok(
-        y <= highest[j] + 0.0001,
-        "Unexpected rise at vertex " + (j - 1) / 3 + " on step " + step,
-      );
+      if (y > highest[j] + 0.0001 || y > limit + 0.0001)
+        assert.fail(
+          "Unexpected surface height at vertex " +
+            (j - 1) / 3 +
+            " on frame " +
+            step,
+        );
       highest[j] = y;
     }
   }
@@ -114,7 +124,11 @@ test("One gesture can orbit, pinch, pan and return to a single finger", () => {
 test("Opening fades into all seven stages, then stays at the finished view", () => {
   const tour = new Tour(false);
   const seen = new Set();
+  tour.advance(120);
   assert.equal(tour.title, true);
+  assert.equal(tour.cover, true);
+  assert.equal(tour.position, 0);
+  tour.begin();
   for (let i = 0; i < 3600; i++) {
     tour.advance(1 / 60);
     if (tour.mode === "tour") seen.add(Math.round(tour.position));
@@ -130,7 +144,10 @@ test("Opening fades into all seven stages, then stays at the finished view", () 
 test("Scrubbing holds a stage and reduced motion waits for explicit playback", () => {
   const tour = new Tour(true);
   tour.advance(1);
-  assert.equal(tour.finished, true);
+  assert.equal(tour.title, true);
+  tour.begin();
+  assert.equal(tour.cover, false);
+  assert.equal(tour.position, 0);
   tour.seek(3);
   for (let i = 0; i < 100; i++) tour.advance(0.1);
   assert.equal(tour.position, 3);
@@ -149,4 +166,74 @@ test("Wind rises with altitude and chisel strikes stop when carving ends or play
   assert.equal(levels(6, 50, 1)[1], 0);
   assert.equal(levels(0, 50, 1)[1], 0);
   assert.ok(levels(6, 50, 1)[2] > levels(3, 50, 1)[2]);
+});
+
+test("Changing the cover for uncut rock is concealed even at low frame rates", () => {
+  for (const frame of [1 / 60, 1 / 24, 0.17, 0.4]) {
+    const tour = new Tour(false);
+    tour.begin();
+    while (tour.cover) tour.advance(frame);
+    assert.equal(tour.veil, 1);
+    assert.equal(tour.position, 0);
+    tour.begin();
+    tour.advance(0.4);
+    assert.ok(!tour.cover);
+    tour.start(true);
+    tour.seek(1);
+    assert.equal(tour.cover, false);
+    assert.equal(tour.position, 1);
+    assert.equal(tour.veil, 0);
+  }
+});
+
+test("No open edges at the rim, front face or base when the trenches descend", () => {
+  const quarry = excavation();
+  const { position } = quarry.geometry.attributes;
+  const index = quarry.geometry.index.array;
+  for (const phase of [0, 0.57, 1.18, 2.6, 3.73]) {
+    quarry.update(phase);
+    // Adjacent faces can have different normals at one point. Weld by
+    // position and check every edge has exactly two incident triangles.
+    const ids = new Map();
+    const welded = Array.from({ length: position.count }, (_, i) => {
+      const key = [position.getX(i), position.getY(i), position.getZ(i)].join(
+        ",",
+      );
+      if (!ids.has(key)) ids.set(key, ids.size);
+      return ids.get(key);
+    });
+    const edges = new Map();
+    for (let i = 0; i < index.length; i++) {
+      const a = welded[index[i]],
+        b = welded[index[i % 3 === 2 ? i - 2 : i + 1]];
+      const key = Math.min(a, b) * position.count + Math.max(a, b);
+      edges.set(key, (edges.get(key) ?? 0) + 1);
+    }
+    for (const n of edges.values()) assert.equal(n, 2);
+  }
+});
+
+test("Low orbits stay above the intact plateau around the entire rim", () => {
+  const eye = new Vector3();
+  for (const stage of [0, 0.57, 1.18, 1.6, 2, 2.5, 3, 3.6, 4, 5, 6]) {
+    for (let degree = 0; degree < 360; degree++) {
+      const angle = (degree * Math.PI) / 180;
+      for (const range of [12, 28, 43, 70, 98, 120, 151]) {
+        for (const [x, z] of [
+          [0, 0],
+          [-16, -28],
+          [16, 34],
+        ]) {
+          eye.set(
+            x + range * Math.sin(angle),
+            3 + range * Math.sin(0.113),
+            z + range * Math.cos(angle),
+          );
+          if (eye.z > 44 || (Math.abs(eye.x) < 23 && eye.z > -41)) continue;
+          const floor = plateau(eye.x, eye.z);
+          assert.ok(eye.y + clearance(eye, stage) > floor + 0.4);
+        }
+      }
+    }
+  }
 });

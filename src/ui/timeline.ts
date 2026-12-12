@@ -25,6 +25,13 @@ export function timeline(tour: Tour, reset: () => void) {
     tour.seek(Math.round(+seek.value));
     reset();
   };
+  // Tapping the first diamond at zero does not change the range value.
+  seek.onclick = () => {
+    if (tour.title) {
+      tour.begin();
+      reset();
+    }
+  };
   seek.onpointerdown = () => {
     tour.seeking = true;
   };

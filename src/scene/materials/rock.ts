@@ -4,7 +4,7 @@ import { smooth } from "../stone";
 import { mineral } from "./noise";
 export const carve = { value: new T.Vector3() };
 export function cutaway(eye: T.Vector3, aim: T.Vector3, t: number) {
-  const diff = eye.clone().sub(aim);
+  const diff = carve.value.subVectors(eye, aim);
   present.value = smooth(t - 5);
   groundCover.value = 1 - smooth((t - 1.9) / 0.78);
   const amount = smooth((t - 1.63) / 0.9);
@@ -153,7 +153,7 @@ export function surface(kind: "temple" | "cut" | "land", shade?: T.Texture) {
       float walk=1.-smoothstep(width-2.,width+1.,rimDistance);
       if(p.y>.04){
         vec3 ledge=mix(vec3(.145,.138,.131),vec3(.413,.37,.313),rock.r)*(.52+.89*chips.g);
-        meadow=mix(meadow,ledge,walk*.97);
+        meadow=mix(meadow,ledge,walk*.97*(1.-groundCover));
         float trail=abs(rimDistance-9.-2.16*sin(.093*p.z));
         if(p.x>22.)meadow=mix(meadow,vec3(.364,.325,.263),present*(1.-smoothstep(.0,.21,erosion))*(1.-smoothstep(.54,.71,trail)));
       }else{
@@ -198,7 +198,18 @@ export function surface(kind: "temple" | "cut" | "land", shade?: T.Texture) {
         : ""
     }
 
-    ${kind === "cut" ? `basalt=mix(basalt,meadow,smoothstep(.67,.87,n.y)*groundCover*(1.-smoothstep(.12,.83,depthCut)));` : ""}
+    ${
+      kind === "cut"
+        ? `
+    vec2 strataUV=vec2(p.x+p.z*.8,p.y+.32*rock.r);
+    vec3 cliff=texture2D(faceMap,strataUV*vec2(.058,.074)).rgb;
+    float strata=texture2D(mineral,strataUV*vec2(.052,.29)).r;
+    vec3 wall=mix(vec3(.041,.034,.031),vec3(.365,.305,.238),smoothstep(.09,.63,cliff.g));
+    basalt=mix(basalt,wall*(.51+.7*strata+.2*grain.g),loaded*(1.-smoothstep(.31,.83,n.y))*.79);
+    basalt=mix(basalt,meadow,smoothstep(.35,.61,n.y)*groundCover*(1.-smoothstep(.12,.83,depthCut)));
+    `
+        : ""
+    }
     diffuseColor.rgb=basalt*speckle*occlusion*(vTone>1.5?1.:vTone);
   `,
         )
@@ -208,6 +219,16 @@ export function surface(kind: "temple" | "cut" | "land", shade?: T.Texture) {
     normal=normalize(normal+.098*(grain-.5)+.079*(rock-.5));
   `,
         );
+    if (kind === "cut") {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+        float grass=smoothstep(.35,.61,n.y)*groundCover*(1.-smoothstep(.12,.83,depthCut));
+        outgoingLight=mix(outgoingLight,meadow*speckle*vec3(.83,.795,.74),grass*.92);
+        #include <opaque_fragment>
+        `,
+      );
+    }
     if (kind === "land")
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <opaque_fragment>",

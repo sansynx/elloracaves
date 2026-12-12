@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <meta name="theme-color" content="#181714" />
+    <meta name="theme-color" content="#291a10" />
     <meta
       name="description"
       content="Explore the making of Kailasa Temple at Ellora, India. Follow seven stages of the excavation and orbit the carved monument in 3D."
@@ -52,6 +52,12 @@
     <section id="opening">
       <div class="kicker">Cave 16 &nbsp; · &nbsp; Maharashtra, India</div>
       <h1>Kailasa <em>Temple</em></h1>
+      <button id="begin" type="button">
+        <i data-lucide="mouse-pointer-click" class="mouse"></i>
+        <i data-lucide="hand" class="finger"></i>
+        <span class="mouse">Click to begin</span>
+        <span class="finger">Tap to begin</span>
+      </button>
     </section>
     <div id="markers"></div>
     <aside class="tools" aria-label="Camera">
@@ -102,7 +108,7 @@
           type="range"
           min="0"
           max="6"
-          value="6"
+          value="0"
           step=".01"
           id="seek"
           aria-label="Construction stage"

@@ -39,6 +39,9 @@ const pins = details.slice(0, 3).map((d, i) => {
 });
 
 function layout() {
+  el("opening").inert = !tour.title;
+  canvas.inert = tour.title || tour.mode === "entering";
+  document.body.classList.toggle("entering", tour.mode === "entering");
   el("opening").setAttribute("aria-hidden", String(!tour.title || clean));
   el("veil").style.opacity = String(tour.veil);
   document.body.classList.toggle("intro", tour.title);
@@ -46,7 +49,7 @@ function layout() {
   el("markers").hidden = !tour.finished || manual || detail >= 0 || clean;
   el("guide").hidden = el("replay").hidden = !tour.finished;
   el("detail").hidden = detail < 0;
-  viewer.center(clean || (!tour.title && detail < 0));
+  viewer.center(clean || (!tour.cover && detail < 0));
 }
 function reset() {
   lastPose = -1;
@@ -55,7 +58,7 @@ function reset() {
   layout();
 }
 function explore() {
-  if (tour.mode === "opening") tour.seek(tour.position);
+  if (tour.cover || tour.mode === "entering") return;
   manual = true;
   detail = -1;
   layout();
@@ -80,6 +83,11 @@ function focus() {
   button.ariaLabel = button.title = clean ? "Show interface" : "Hide interface";
   layout();
 }
+function begin() {
+  tour.begin();
+  layout();
+}
+el("opening").onclick = begin;
 el("replay").onclick = () => restart();
 el("brand").onclick = () => restart(true);
 el("home").onclick = el("dismiss").onclick = reset;
@@ -97,11 +105,22 @@ el("full").onclick = async () => {
     if (document.fullscreenElement) await document.exitFullscreen();
     else await document.documentElement.requestFullscreen();
   } catch {
-    focus();
+    if (!tour.title && tour.mode !== "entering") focus();
   }
 };
 window.onkeydown = (e) => {
   if (notes.open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (tour.title || tour.mode === "entering") {
+    if (
+      tour.title &&
+      !(e.target instanceof HTMLButtonElement) &&
+      ["Space", "Enter"].includes(e.code)
+    ) {
+      e.preventDefault();
+      begin();
+    }
+    return;
+  }
   if (e.key === "Escape") {
     if (clean) focus();
     else reset();
@@ -146,22 +165,20 @@ function positionPins() {
 
 let last = 0,
   lastPose = -1,
-  lastTitle = false;
+  lastCover = false;
 document.addEventListener("visibilitychange", () => (last = 0));
 function animate(now: number) {
   const dt = last ? Math.min(0.4, (now - last) * 0.001) : 0;
   last = now;
-  const title = tour.title,
-    mode = tour.mode,
-    wasOpening = mode === "opening" && tour.position === end;
+  const mode = tour.mode;
   if (!document.hidden && !notes.open) tour.advance(dt);
-  if (title !== tour.title || mode !== tour.mode) layout();
-  if (mode === "opening") el("veil").style.opacity = String(tour.veil);
-  const t = tour.position;
-  if (!manual && detail < 0 && (lastPose !== t || lastTitle !== tour.title)) {
+  const switchScene = lastCover !== tour.cover;
+  if (switchScene || mode !== tour.mode) layout();
+  if (mode === "entering") el("veil").style.opacity = String(tour.veil);
+  const t = tour.cover ? end : tour.position;
+  if (!manual && detail < 0 && (lastPose !== t || switchScene)) {
     lastPose = t;
-    lastTitle = tour.title;
-    if (tour.title) viewer.go(home);
+    if (tour.cover) viewer.go(home);
     else {
       const i = Math.floor(t);
       viewer.track(
@@ -174,8 +191,8 @@ function animate(now: number) {
     }
   }
   progress();
-  const snap = wasOpening && t === 0;
-  if (viewer.draw(snap || tour.reduced || !dt ? 1 : dt, t)) {
+  lastCover = tour.cover;
+  if (viewer.draw(switchScene || tour.reduced || !dt ? 1 : dt, t)) {
     if (!el("markers").hidden) positionPins();
     el("loading").hidden = true;
   }

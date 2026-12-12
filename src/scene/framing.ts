@@ -1,5 +1,6 @@
 import { type Vector3 } from "three";
 import { smooth } from "./stone";
+import { carvingLevel } from "./quarry";
 
 // Conservative roof envelopes in metres. Keep the lens out of the rock at
 // tight zoom and raise it gradually on approaches to the tower or gate.
@@ -17,7 +18,17 @@ const roofs = [
   [-10.44, 20.79, 1.28, 1.28, 17.1],
   [10.44, 20.79, 1.28, 1.28, 17.1],
 ];
-export function clearance(camera: Vector3, phase: number) {
+// Lower the bound only where even the surrounding vertices are cut away.
+// The shader uses the same direction, with a wider falloff at each edge.
+function relief(eye: Vector3, cut: Vector3) {
+  const side =
+    smooth((Math.abs(eye.x) - 18) / 5) *
+    smooth((Math.sign(eye.x) * cut.x - 0.07) / 0.37);
+  const rear = smooth((-eye.z - 33) / 8) * smooth((-cut.y - 0.01) / 0.48);
+  const facing = smooth((eye.x * cut.x + eye.z * cut.y + 16) / 38);
+  return Math.max(side, rear) * cut.z * facing * (1 - smooth((eye.z - 42) / 4));
+}
+export function clearance(camera: Vector3, phase: number, cut?: Vector3) {
   let minimum = 0;
   for (const [x, z, w, d, y] of roofs) {
     const gap = Math.hypot(
@@ -26,14 +37,30 @@ export function clearance(camera: Vector3, phase: number) {
     );
     minimum = Math.max(minimum, (y + 1.45) * (1 - smooth(gap / 5.3)));
   }
-  if (phase < 4) {
-    const within = Math.max(Math.abs(camera.x) - 23, Math.abs(camera.z) - 41);
-    const crest = 36 - 20 * smooth((camera.z + 15) / 57);
-    minimum = Math.max(
-      minimum,
-      (1 - smooth(within / 9)) * crest * (1 - smooth((phase - 2.3) / 1.7)),
-    );
-  }
+  // Bound the full lens path, including the terrain OUTSIDE the courtyard.
+  // Leave room for plateau relief, interpolation across triangles and trees.
+  // The view direction is locked before applying this correction.
+  const x = Math.abs(camera.x),
+    z = camera.z;
+  const exterior = Math.max(x - 20, -z - 37);
+  const outward = Math.hypot(Math.max(0, x - 21), Math.max(0, -z - 39));
+  const crest = 38 - 21 * smooth((z + 15) / 57);
+  const fade = cut ? relief(camera, cut) : 0;
+  const plateau =
+    (crest + 7 + 0.104 * outward + 6 * smooth(outward / 18)) *
+    smooth((exterior + 5) / 6) *
+    (1 - smooth((z - 46) / 14)) *
+    (1 - 0.887 * fade);
+  const inside = Math.max(x - 29, -z - 47, z - 50);
+  const rock =
+    Math.min(crest, carvingLevel(phase) + 2) * (1 - smooth(inside / 6));
+  const valleyTrees = 13 * smooth((z - 42) / 7) * smooth((x - 8) / 8);
+  const gallery =
+    7.2 *
+    smooth((exterior + 2) / 3) *
+    (1 - smooth((exterior - 5) / 3)) *
+    (1 - smooth((z - 41) / 4));
+  minimum = Math.max(minimum, plateau, rock, valleyTrees, gallery);
   const delta = minimum - camera.y;
   return delta <= -2 ? 0 : delta >= 2 ? delta : (delta + 2) ** 2 / 8;
 }
