@@ -70,6 +70,13 @@ export function hedgeGeometry(rows: HedgeRow[]) {
   const random = rng(702);
   const tangent = new T.Vector2();
   const stride = profile.length;
+  // Every row uses the same cross-section. Measure it once for texture UVs.
+  const across = [0];
+  for (let i = 1; i < stride; i++) {
+    const [x, y] = profile[i];
+    const [prevX, prevY] = profile[i - 1];
+    across.push(across[i - 1] + Math.hypot(x - prevX, y - prevY));
+  }
   for (const { path: row, kind } of rows) {
     const entrance = kind === "entrance";
     let distance = 0;
@@ -85,7 +92,6 @@ export function hedgeGeometry(rows: HedgeRow[]) {
         ((entrance ? 1 : 0.74) + 0.085 * Math.sin(distance * 2 + phase));
       const width = (entrance ? 1.19 : 1) * (0.66 + 0.34 * smooth(end / 3));
       const light = 0.65 + 0.11 * Math.sin(phase + distance * 1.3);
-      let across = 0;
       profile.forEach(([offset, y, shade], j) => {
         const index = positions.length / 3;
         const side = offset * width + (random() - 0.5) * 0.08;
@@ -99,12 +105,7 @@ export function hedgeGeometry(rows: HedgeRow[]) {
         const tips =
           smooth((y - 0.28) / 0.27) * random() * (entrance ? 1 : 0.26);
         colors.push(tone * (1 + 2.25 * tips), tone * (1 + 0.71 * tips), tone);
-        if (j)
-          across += Math.hypot(
-            offset - profile[j - 1][0],
-            y - profile[j - 1][1],
-          );
-        uv.push(distance * 0.5, across * 0.5 + phase);
+        uv.push(distance * 0.5, across[j] * 0.5 + phase);
         if (i && j) {
           const a = index - stride - 1;
           indices.push(a, a + 1, index, a, index, index - 1);

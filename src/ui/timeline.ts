@@ -4,6 +4,7 @@ import { end, type Tour } from "../story/tour";
 
 export function timeline(tour: Tour, reset: () => void) {
   const seek = el<HTMLInputElement>("seek");
+  seek.max = String(end);
   function select(value: number) {
     const restoreView = !tour.seeking || tour.mode !== "tour";
     tour.seek(value);
@@ -13,7 +14,9 @@ export function timeline(tour: Tour, reset: () => void) {
     const button = document.createElement("button");
     button.className = "stop";
     button.style.left = (100 * i) / end + "%";
-    button.innerHTML = "<span>" + chapter.short + "</span>";
+    const label = document.createElement("span");
+    label.textContent = chapter.short;
+    button.append(label);
     button.onclick = () => select(i);
     button.ariaLabel = chapter.short;
     el("stops").append(button);

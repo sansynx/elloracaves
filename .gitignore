@@ -1,9 +1,21 @@
+# Dependencies, build output and test reports
+node_modules/
 /dist/
-/node_modules/
+/coverage/
+/playwright-report/
+/test-results/
 *.tsbuildinfo
-.DS_Store
 
-/.wrangler/
+# Machine-local settings and Cloudflare state
+.wrangler/
+.dev.vars*
 .env*
 .local/
 *.local
+.DS_Store
+*.log
+
+# Local exports
+/out/
+/*.mp4
+/*.zip

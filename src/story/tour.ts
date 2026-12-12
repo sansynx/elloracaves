@@ -1,5 +1,7 @@
 import { smooth } from "../scene/stone";
-export const end = 6;
+import { chapters } from "./chapters";
+
+export const end = chapters.length - 1;
 export const secondsPerStep = 7.6;
 
 // The opening uses a short fade to return from today's temple to intact rock.

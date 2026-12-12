@@ -1,32 +1,38 @@
-# Ellora Caves
+# Kailasa Temple at Ellora
 
-[Explore Kailasa Temple](https://elloratemples.pages.dev) · Cave 16, Maharashtra, India
+[Explore Cave 16 in 3D](https://elloratemples.pages.dev) · Maharashtra, India
 
-Click or tap to begin. The tour plays through seven stages of rock-cut construction, from the first trenches to the present-day courtyard. Drag the timeline to revisit any moment. Drag the scene to look around, pinch or scroll to zoom, and tap the speaker for sound. At the end, open **Field notes** for the history, six architectural close-ups and sources.
+Drag the timeline backwards and the temple disappears into the hillside. Play it forwards to see how carvers could have cut trenches, isolated a mass of basalt and worked down from the roof to the courtyard.
 
-![Desktop opening with Kailasa Temple and the construction timeline](docs/images/desktop.webp)
+[![Kailasa Temple on desktop with the seven stages of excavation](docs/images/desktop.webp)](https://elloratemples.pages.dev)
+
+## Explore the site
+
+Click or tap to begin. Drag the scene to orbit, scroll or pinch to zoom, and use the speaker to hear a quiet bansuri-style flute loop. You can drag the timeline to any point or use the arrow keys when the timeline has focus.
+
+At **Present day**, open **Field notes** for the history, sources and six architectural close-ups. Try **Details → Western gateway** for a view from the garden path.
 
 <p align="center">
-  <img src="docs/images/phone.webp" width="31%" alt="Opening on a phone">
-  &nbsp;
-  <img src="docs/images/notes.webp" width="31%" alt="Field notes on a phone">
+  <img src="docs/images/phone.webp" width="31%" alt="Opening screen on a phone">
+  <img src="docs/images/gardens.webp" width="31%" alt="Aerial view of the excavated courtyard and garden paths">
+  <img src="docs/images/notes.webp" width="31%" alt="Field notes on the history of Ellora">
 </p>
 
 ## How it works
 
-TypeScript and Three.js generate the temple, cliffs and trees. A closed rock mesh and a moving cut plane reveal the architecture and its shadows from the top down. GLSL shaders blend basalt, plaster and weathering. Web Audio fades in a quiet, original bansuri-style flute loop when you enable sound.
+[Three.js and TypeScript](src/scene/) generate the temple, cliffs and gardens in the browser. A [moving cut plane](src/scene/quarry.ts) reveals the architecture from the top down. [GLSL shaders](src/scene/materials/) blend basalt, plaster and weathering. The [timeline and camera positions](src/story/chapters.ts) define the seven stages.
 
-The model illustrates the exterior. Excavation timing, sculpture, colour and landscaping are interpretive. The [historical overview](https://en.wikipedia.org/wiki/Kailasa_Temple,_Ellora) and [site description](https://whc.unesco.org/en/list/243/) are linked in the tour.
+This is an interpretation of the exterior. The carving sequence, colours, sculptures and landscaping are approximate. See [sources and asset credits](CREDITS.md).
 
 ## Run locally
 
-Use Node.js 22.12 or newer and a WebGL 2 browser.
+Use Node.js 22.12 or newer and a browser with WebGL 2.
 
 ```sh
+git clone https://github.com/sansynx/elloracaves.git
+cd elloracaves
 npm ci
 npm run dev
 ```
 
-Run `npm test` for regression checks. `npm run build` type-checks the project and builds the static site in `dist/` with Vite.
-
-[Asset credits](CREDITS.md)
+Run `npm test` for regression tests and `npm run format:check` to check formatting. `npm run build` type-checks the code and builds the static site in `dist/`. Use `npm run preview` to serve that build locally.
