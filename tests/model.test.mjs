@@ -390,3 +390,46 @@ test("Each hedge is a continuous strip with no triangles spanning the paths", as
   assert.equal(new Set(parent.map(root)).size, 2);
   assert.notEqual(root(0), root(position.count - 1));
 });
+
+test("Terrain covers the valley and both side views all the way to the outer ridges", () => {
+  // Project the actual triangles onto a metre grid. Camera cutaways only
+  // change height, so missing cells expose the sky at any timeline stage.
+  const geometry = hillside();
+  const { position } = geometry.attributes;
+  const radius = 440,
+    width = radius * 2 + 1;
+  const ground = new Uint8Array(width * width);
+  for (let i = 0; i < position.count; i += 3) {
+    const ax = position.getX(i),
+      az = position.getZ(i);
+    const bx = position.getX(i + 1),
+      bz = position.getZ(i + 1);
+    const cx = position.getX(i + 2),
+      cz = position.getZ(i + 2);
+    const area = (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
+    if (!area) continue;
+    const minX = Math.max(-radius, Math.ceil(Math.min(ax, bx, cx)));
+    const maxX = Math.min(radius, Math.floor(Math.max(ax, bx, cx)));
+    const minZ = Math.max(-radius, Math.ceil(Math.min(az, bz, cz)));
+    const maxZ = Math.min(radius, Math.floor(Math.max(az, bz, cz)));
+    for (let z = minZ; z <= maxZ; z++) {
+      for (let x = minX; x <= maxX; x++) {
+        const u = ((x - ax) * (cz - az) - (z - az) * (cx - ax)) / area;
+        const v = ((bx - ax) * (z - az) - (bz - az) * (x - ax)) / area;
+        if (u >= 0 && v >= 0 && u + v <= 1)
+          ground[(z + radius) * width + x + radius] = 1;
+      }
+    }
+  }
+  for (let z = -radius; z <= radius; z++) {
+    for (let x = -radius; x <= radius; x++) {
+      const d = x * x + z * z;
+      if (
+        d >= 60 ** 2 &&
+        d <= radius ** 2 &&
+        !ground[(z + radius) * width + x + radius]
+      )
+        assert.fail(`Terrain gap at x=${x}, z=${z}`);
+    }
+  }
+});

@@ -160,12 +160,12 @@ export function surface(
       vec2 rim=vec2(abs(p.x)-23.,-41.-p.z);
       float rimDistance=max(rim.x,rim.y);
       float width=6.+2.7*sin(.127*p.z)+rock.g*3.;
-      float walk=1.-smoothstep(width-2.,width+1.,rimDistance);
+      float walk=(1.-smoothstep(width-2.,width+1.,rimDistance))*(1.-smoothstep(41.,49.,p.z));
       if(p.y>.04){
         vec3 ledge=mix(vec3(.145,.138,.131),vec3(.413,.37,.313),rock.r)*(.52+.89*chips.g);
         meadow=mix(meadow,ledge,walk*.97*(1.-groundCover));
         float trail=abs(rimDistance-9.-2.16*sin(.093*p.z)+.52*(rock.r-.5));
-        if(p.x>22.)meadow=mix(meadow,vec3(.228,.172,.117)*(.61+.74*chips.g+.28*grain.b),present*(1.-smoothstep(.0,.21,erosion))*(1.-smoothstep(.37,.95,trail)));
+        if(p.x>22. && p.z<46.)meadow=mix(meadow,vec3(.228,.172,.117)*(.61+.74*chips.g+.28*grain.b),present*(1.-smoothstep(.0,.21,erosion))*(1.-smoothstep(.37,.95,trail)));
       }else{
         float reach=max(0.,abs(p.x)-42.);
         vec2 planUV=vec2(clamp(p.x,-42.,42.),p.z-${gardenStart.toFixed(1)}+.95*sin(.14*reach))/${gardenSize.toFixed(1)}+vec2(.5,0.);
@@ -188,7 +188,17 @@ export function surface(
       }
       meadow=mix(meadow,mix(vec3(.082,.074,.066),vec3(.074,.081,.033),smoothstep(3.,14.,rimDistance))*(.39+.78*chips.r+.64*rock.g),smoothstep(.035,.86,erosion));
       basalt=meadow*mix(max(.16,contact),1.,smoothstep(.46,.50,edge));
-      basalt=mix(basalt, vec3(.115,.14,.11),smoothstep(133.,280.,p.z)*.85);
+      float radius=length(p.xz);
+      // Broad variations in scrub and exposed strata break up the repeating
+      // lawn texture. World-space sampling keeps them fixed during an orbit.
+      vec3 cover=texture2D(mineral,p.xz*.005).rgb;
+      float scrub=smoothstep(.28,.73,.62*cover.r+.24*cover.g+.14*rock.r);
+      vec3 hills=mix(vec3(.043,.071,.024),vec3(.182,.169,.073),scrub);
+      float seam=texture2D(mineral,vec2((p.x+p.z)*.002,p.y*.024+cover.r*.13)).r;
+      hills=mix(hills,vec3(.19,.14,.097),.72*smoothstep(.55,.8,seam));
+      hills*=.42+.60*cover.g+.35*rock.r+.25*grain.g;
+      basalt=mix(basalt,hills,smoothstep(94.,203.,radius));
+      basalt=mix(basalt,vec3(.184,.125,.09),smoothstep(212.,485.,radius)*.66);
     }else if(n.y>.71&&p.y<.07){
       vec2 tile=abs(fract(p.xz*vec2(.64,.932)+.002*grain.r)-.5);
       basalt=mix(vec3(.251,.202,.163),vec3(.415,.344,.256),rock.r);

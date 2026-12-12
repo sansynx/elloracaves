@@ -1,3 +1,4 @@
+import { surround } from "./highlands";
 import { Stone, rng, smooth, type V } from "./stone";
 
 // West is +Z. Sweep a single open profile around the court, including both
@@ -62,6 +63,7 @@ export function hillside() {
     rand = rng(192),
     rim = outline();
   b.box(0, -0.65, -1.23, 55, 0.6, 84.6, 0.97);
+  const edge: V[] = [];
   let prev: V[] = [];
   const layers = 32;
   for (let k = 0; k < rim.length; k++) {
@@ -69,7 +71,8 @@ export function hillside() {
     // The cliff steps forward on both sides of the western entrance.
     const point = (y: number, d: number): V => {
       const px = x + nx * d;
-      const apron = smooth((z - 34) / 7) * smooth(d / 8);
+      const apron =
+        smooth((z - 34) / 7) * smooth(d / 8) * (1 - smooth((d - 88) / 37));
       const offset =
         2.5 +
         1.75 * Math.sin(px * 0.38) +
@@ -101,8 +104,15 @@ export function hillside() {
     for (let i = 0; i < 30; i++) {
       const d = 3.36 + i * 1.15 + i * i * 0.115;
       const [px, , pz] = point(0, d);
-      row.push(point(plateau(px, pz), d));
+      const height = plateau(px, pz);
+      row.push(
+        point(
+          height - 0.12 * smooth((d - 112) / 18) * smooth((pz - 30) / 11),
+          d,
+        ),
+      );
     }
+    edge.push(row[row.length - 1]);
     if (k)
       for (let j = 1; j < row.length; j++) {
         const tone =
@@ -138,27 +148,7 @@ export function hillside() {
     }
     prev = row;
   }
-  // A low, irregular horizon across the open side of the court. Keep the
-  // approach level near the gate and raise only the distant valley floor.
-  b.box(0, -2.24, 87, 730, 2.12, 92, 1.753);
-  let previous: V[] = [];
-  for (let band = 0; band <= 32; band++) {
-    const z = 133 + band * 7;
-    const row: V[] = [];
-    for (let i = 0; i <= 104; i++) {
-      const x = (i - 52) * 7;
-      const height =
-        smooth(band / 14) *
-        (14 +
-          Math.sin(x * 0.059 + z * 0.015) * 6 +
-          Math.cos(z * 0.105 + x * 0.04) * 4 +
-          Math.sin(x * 0.15 + z * 0.08) * 1.51);
-      row.push([x, height - 0.12, z]);
-      if (band && i)
-        b.quad(previous[i - 1], row[i - 1], row[i], previous[i], 1.71);
-    }
-    previous = row;
-  }
+  surround(b, edge);
 
   return b.bake(0.016);
 }
