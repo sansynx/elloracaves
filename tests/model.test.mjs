@@ -150,6 +150,24 @@ test("Opening fades into all seven stages, then stays at the finished view", () 
   assert.equal(tour.position, 0);
   assert.equal(tour.finished, false);
 });
+test("Releasing a drag resumes immediately at the fractional stage", () => {
+  const tour = new Tour(false);
+  tour.start();
+  tour.seeking = true;
+  for (const point of [0, 2.54, 6, 3.96]) {
+    tour.seek(point);
+    tour.advance(0.3);
+    assert.equal(tour.position, point);
+  }
+  tour.seeking = false;
+  tour.advance(1 / 60);
+  assert.equal(tour.position, 3.96 + 1 / (60 * secondsPerStep));
+  tour.paused = true;
+  tour.seek(1.35);
+  tour.advance(1);
+  assert.equal(tour.position, 1.35);
+});
+
 test("Scrubbing holds a stage and reduced motion waits for explicit playback", () => {
   const tour = new Tour(true);
   tour.advance(1);

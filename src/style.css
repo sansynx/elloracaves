@@ -1,20 +1,34 @@
-@import "@fontsource/cormorant-garamond/latin-500.css";
-@import "@fontsource/cormorant-garamond/latin-500-italic.css";
 @font-face {
-  font-family: "Manrope Variable";
-  src: url("@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2")
+  font-family: "Cormorant Garamond";
+  src: url("@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2")
     format("woff2");
-  font-weight: 200 800;
-  font-display: swap;
+  font-weight: 500;
+  font-style: normal;
+  font-display: fallback;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-italic.woff2")
+    format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: fallback;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("@fontsource/cormorant-garamond/files/cormorant-garamond-latin-700-normal.woff2")
+    format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: fallback;
 }
 :root {
   color: #fff9ea;
   --gold: #f0cd96;
   --pad: clamp(32px, 4.48vw, 96px);
   --serif: "Cormorant Garamond", Georgia, serif;
-  font:
-    500 16px "Manrope Variable",
-    sans-serif;
+  font: 500 18px var(--serif);
+  font-synthesis: none;
   background: #251910;
 }
 * {
@@ -76,8 +90,9 @@ canvas:active {
 header,
 footer {
   position: fixed;
-  left: var(--pad);
-  right: var(--pad);
+  left: var(--left);
+  right: var(--right);
+  z-index: 1;
 }
 header,
 nav,
@@ -117,7 +132,7 @@ nav {
   gap: 10px;
   width: auto;
   padding: 0 20px;
-  font-size: 14px;
+  font-size: 17px;
 }
 .disc:hover,
 #guide:hover {
@@ -128,7 +143,7 @@ nav {
 .tools {
   position: fixed;
   top: 48%;
-  right: var(--pad);
+  right: var(--right);
   transform: translateY(-50%);
   display: grid;
   gap: 10px;
@@ -160,21 +175,34 @@ nav {
   );
 }
 #seek {
-  height: 24px;
-  top: 0;
+  height: 39px;
+  top: -7px;
+  appearance: none;
+  font: inherit;
   opacity: 0;
   cursor: ew-resize;
   z-index: 1;
   touch-action: none;
 }
-#seek:focus-visible + #stops {
+/* Match native slider travel to the full width of the drawn ruler. */
+#seek::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 39px;
+}
+#seek::-moz-range-thumb {
+  border: 0;
+  width: 1px;
+  height: 39px;
+}
+#ruler:has(#seek:focus-visible) {
   outline: 1px solid var(--gold);
 }
 .stop {
   position: absolute;
   top: 0;
   transform: translateX(-50%);
-  font-size: 13px;
+  font-size: 16px;
   color: #e2ddd4;
   white-space: nowrap;
   display: grid;
@@ -205,7 +233,7 @@ nav {
 .stop.current,
 .stop:hover {
   color: var(--gold);
-  font-weight: 750;
+  font-weight: 700;
 }
 [hidden],
 .finger,
@@ -234,21 +262,11 @@ footer,
 .tools {
   pointer-events: none;
 }
-header,
-footer {
-  z-index: 1;
-  left: var(--left);
-  right: var(--right);
-}
-.tools {
-  right: var(--right);
-}
 button,
 #seek {
   pointer-events: auto;
 }
-.brand,
-#loading {
+.brand {
   text-transform: uppercase;
 }
 .shade {
@@ -292,9 +310,15 @@ button,
   border-radius: 32px;
   background: #39211082;
   backdrop-filter: blur(10px);
-  font-size: 14px;
-  font-weight: 650;
+  font-size: 17px;
+  font-weight: 700;
   letter-spacing: 0.02em;
+}
+.again {
+  display: none;
+}
+.outro .again {
+  display: inline;
 }
 #begin:hover,
 #begin:focus-visible {
@@ -366,7 +390,7 @@ body.intro:has(#loading[hidden]) #begin::after {
 .kicker,
 .timeline-title,
 .marker span {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -377,9 +401,10 @@ body.intro:has(#loading[hidden]) #begin::after {
   align-items: center;
   gap: 15px;
 }
-.kicker:before {
+.kicker:before,
+.kicker:after {
   content: "";
-  width: 34px;
+  width: min(7vw, 34px);
   height: 1px;
   background: currentColor;
 }
@@ -408,11 +433,11 @@ footer {
   gap: 20px;
 }
 .timeline-title {
-  font-size: 10px;
+  font-size: 12px;
   color: #f5e1bf;
 }
 .hint {
-  font-size: 12px;
+  font-size: 15px;
   gap: 10px;
   color: #f4ede3;
 }
@@ -432,13 +457,9 @@ footer {
     0 0 0 5px var(--gold),
     0 0 14px #ffb75388;
 }
-#seek {
-  top: -7px;
-  height: 39px;
-}
 #replay {
   margin-right: auto;
-  font-size: 13px;
+  font-size: 16px;
   color: var(--gold);
   gap: 7px;
   height: 38px;
@@ -457,10 +478,7 @@ footer {
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 500 28px var(--serif);
   color: var(--gold);
-  gap: 16px;
-  letter-spacing: 0.2em;
   background: #291a10;
 }
 #loading[hidden] {
@@ -471,9 +489,6 @@ footer {
   transition:
     opacity 0.38s ease-out,
     visibility 0s 0.38s;
-}
-#loading img {
-  width: 45px;
 }
 .marker {
   position: absolute;
@@ -499,7 +514,7 @@ footer {
   background: #201c17ed;
   white-space: nowrap;
   padding: 10px 13px;
-  font-size: 10px;
+  font-size: 12px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s;
@@ -522,12 +537,13 @@ footer {
   border-radius: 3px;
 }
 #detail h2 {
+  padding-right: 28px;
   font-size: 32px;
   color: #ffe2b3;
 }
 #detail p {
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 17px;
+  line-height: 1.35;
   margin: 10px 0 0;
 }
 #dismiss {
@@ -573,6 +589,8 @@ footer {
     gap: 0;
   }
   #opening {
+    align-items: center;
+    text-align: center;
     justify-content: flex-end;
     padding-bottom: clamp(125px, 20vh, 240px);
     background: linear-gradient(
@@ -583,9 +601,10 @@ footer {
     );
   }
   #begin {
+    align-self: center;
     margin-top: 22px;
     min-height: 44px;
-    font-size: 13px;
+    font-size: 16px;
   }
   h1 {
     font-size: clamp(42px, 12vw, 88px);
@@ -595,8 +614,10 @@ footer {
     display: inline;
   }
   .kicker {
-    font-size: 9px;
-    letter-spacing: 0.15em;
+    font-size: clamp(9px, 2.8vw, 13px);
+    gap: 10px;
+    justify-content: center;
+    letter-spacing: 0.13em;
   }
   .tools {
     right: max(12px, env(safe-area-inset-right));
@@ -611,14 +632,14 @@ footer {
   }
   .timeline-title:before {
     content: "Timeline";
-    font-size: 10px;
+    font-size: 12px;
   }
   .above {
     margin-bottom: 3px;
     gap: 10px;
   }
   .hint {
-    font-size: 11px;
+    font-size: 13px;
     gap: 5px;
   }
   .stop span {
@@ -631,13 +652,28 @@ footer {
     min-width: 38px;
     height: 48px;
   }
+  .outro #opening {
+    opacity: 1;
+    padding-bottom: calc(112px + env(safe-area-inset-bottom));
+    background: linear-gradient(0deg, #201105eb 8%, transparent 42%);
+  }
+  .outro h1 {
+    font-size: clamp(32px, 9vw, 56px);
+    margin-top: 6px;
+  }
+  .outro #begin {
+    margin-top: 12px;
+  }
+  .outro .above {
+    justify-content: center;
+  }
+  .outro .timeline-title {
+    display: none;
+  }
   #detail {
     bottom: calc(110px + env(safe-area-inset-bottom));
     width: 90vw;
     padding: 15px 19px;
-  }
-  #detail p {
-    font-size: 13px;
   }
   #detail h2 {
     font-size: 28px;
@@ -654,7 +690,7 @@ footer {
     font-size: 16px;
   }
   .hint {
-    font-size: 10px;
+    font-size: 12px;
   }
   .hint svg {
     display: none;
@@ -696,19 +732,34 @@ footer {
     margin: 0;
   }
   #opening {
-    padding-bottom: 7vh;
+    align-items: center;
+    justify-content: flex-end;
+    text-align: center;
+    padding-bottom: max(82px, 23vh);
+    background: linear-gradient(
+      0deg,
+      #201105f5 7%,
+      #261309a6 45%,
+      transparent 83%
+    );
+  }
+  #begin {
+    align-self: center;
+  }
+  h1 em {
+    display: inline;
   }
   #begin {
     min-height: 38px;
-    font-size: 12px;
+    font-size: 15px;
     margin-top: 4vh;
   }
   h1 {
-    font-size: 14vh;
+    font-size: 12vh;
     margin-top: 16px;
   }
   .kicker {
-    font-size: 8px;
+    font-size: 10px;
     letter-spacing: 0.12em;
   }
   footer {
@@ -716,7 +767,7 @@ footer {
   }
   .stop {
     height: 40px;
-    font-size: 10px;
+    font-size: 12px;
   }
   #ruler {
     height: 42px;
@@ -728,7 +779,7 @@ footer {
   }
   .timeline-title,
   .hint {
-    font-size: 9px;
+    font-size: 11px;
   }
   #detail {
     bottom: 88px;
@@ -739,7 +790,7 @@ footer {
     font-size: 24px;
   }
   #detail p {
-    font-size: 11px;
+    font-size: 13px;
     line-height: 1.4;
   }
   #dismiss {

@@ -4,43 +4,40 @@ import { end, type Tour } from "../story/tour";
 
 export function timeline(tour: Tour, reset: () => void) {
   const seek = el<HTMLInputElement>("seek");
+  function select(value: number) {
+    const restoreView = !tour.seeking || tour.mode !== "tour";
+    tour.seek(value);
+    if (restoreView || tour.finished) reset();
+  }
   const stops = chapters.map((chapter, i) => {
     const button = document.createElement("button");
     button.className = "stop";
     button.style.left = (100 * i) / end + "%";
     button.innerHTML = "<span>" + chapter.short + "</span>";
-    button.onclick = () => {
-      tour.seek(i);
-      reset();
-    };
+    button.onclick = () => select(i);
     button.ariaLabel = chapter.short;
     el("stops").append(button);
     return button;
   });
-  seek.oninput = () => {
-    tour.seek(+seek.value);
-    reset();
-  };
-  seek.onchange = () => {
-    tour.seek(Math.round(+seek.value));
-    reset();
-  };
-  // Tapping the first diamond at zero does not change the range value.
-  seek.onclick = () => {
-    if (tour.title) {
-      tour.begin();
-      reset();
-    }
-  };
-  seek.onpointerdown = () => {
+  // Keep the native range for keyboard and assistive technology. A drag
+  // owns playback until release, even outside the timeline or on cancellation.
+  seek.oninput = () => select(seek.valueAsNumber);
+  let pointer: number | undefined;
+  seek.onpointerdown = (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    pointer = event.pointerId;
     tour.seeking = true;
+    tour.seek(seek.valueAsNumber);
+    reset();
   };
-  window.addEventListener("pointerup", () => {
+  function release(event?: PointerEvent) {
+    if (event && event.pointerId !== pointer) return;
+    pointer = undefined;
     tour.seeking = false;
-  });
-  window.addEventListener("pointercancel", () => {
-    tour.seeking = false;
-  });
+  }
+  window.addEventListener("pointerup", release, true);
+  window.addEventListener("pointercancel", release, true);
+  window.addEventListener("blur", () => release());
   seek.onkeydown = (e) => {
     const step = (
       { ArrowLeft: -1, ArrowRight: 1, ArrowUp: 1, ArrowDown: -1 } as Record<
@@ -50,8 +47,7 @@ export function timeline(tour: Tour, reset: () => void) {
     )[e.key];
     if (step) {
       e.preventDefault();
-      tour.seek(Math.round(tour.position) + step);
-      reset();
+      select(Math.round(tour.position) + step);
     }
   };
   let last = -1;

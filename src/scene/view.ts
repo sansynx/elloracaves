@@ -187,7 +187,7 @@ export class Viewer {
   project(p: V) {
     return this.offset.set(...p).project(this.camera);
   }
-  draw(dt: number, t: number) {
+  draw(dt: number, t: number, seeking: boolean) {
     const d = this.desired,
       step = 1 - Math.exp(-dt * 8);
     this.target.set(...d.look);
@@ -199,18 +199,17 @@ export class Viewer {
         Math.abs(this.range - d.range) +
         this.aim.distanceTo(this.target) >
       0.0005;
-    // Reduce fill cost only during sustained slow motion. Always settle on a crisp frame.
-    if (!moving && !this.dirty && t === this.last) {
-      this.slowFrames = 0;
-      if (!this.scaled) return false;
-      this.scaled = false;
-      this.renderer.setPixelRatio(this.nativeRatio);
-    } else if (!this.scaled) {
+    // Reduce pixel cost during a scrub or sustained lag. A fast device
+    // returns to full resolution on release, even if playback continues.
+    const idle = !moving && !this.dirty && t === this.last;
+    if (idle && (seeking || !this.scaled)) return false;
+    if (idle) this.slowFrames = 0;
+    else if (this.slowFrames < 4)
       this.slowFrames = dt > 0.046 ? this.slowFrames + 1 : 0;
-      if (this.slowFrames >= 4) {
-        this.scaled = true;
-        this.renderer.setPixelRatio(this.nativeRatio * 0.72);
-      }
+    const scaleDown = seeking || this.slowFrames >= 4;
+    if (scaleDown !== this.scaled) {
+      this.scaled = scaleDown;
+      this.renderer.setPixelRatio(this.nativeRatio * (scaleDown ? 0.72 : 1));
     }
     this.dirty = false;
     this.framing += (frameTarget - this.framing) * step;

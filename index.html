@@ -15,10 +15,28 @@
       html {
         background: #291a10;
       }
+      body[inert] > :not(#loading) {
+        visibility: hidden;
+      }
     </style>
-    <link rel="preload" as="image" href="/assets/materials/cliff_side.webp" />
-    <link rel="preload" as="image" href="/assets/materials/grass_ground.webp" />
-    <link rel="preload" as="image" href="/assets/materials/rock_face_04.webp" />
+    <link
+      rel="preload"
+      as="image"
+      crossorigin
+      href="/assets/materials/cliff_side.webp"
+    />
+    <link
+      rel="preload"
+      as="image"
+      crossorigin
+      href="/assets/materials/grass_ground.webp"
+    />
+    <link
+      rel="preload"
+      as="image"
+      crossorigin
+      href="/assets/materials/rock_face_04.webp"
+    />
     <title>Ellora Caves · Kailasa Temple</title>
     <link rel="icon" href="/assets/images/mark.svg" />
   </head>
@@ -63,8 +81,12 @@
       <button id="begin" type="button">
         <i data-lucide="mouse-pointer-click" class="mouse"></i>
         <i data-lucide="hand" class="finger"></i>
-        <span class="mouse">Click to begin</span>
-        <span class="finger">Tap to begin</span>
+        <span class="mouse"
+          >Click to begin<span class="again"> again</span></span
+        >
+        <span class="finger"
+          >Tap to begin<span class="again"> again</span></span
+        >
       </button>
     </section>
     <div id="markers"></div>
@@ -169,12 +191,6 @@
             </p>
             <h3>How did the carvers work?</h3>
             <div id="sequence"></div>
-            <h3>What remains today?</h3>
-            <p>
-              The temple still stands. Water seepage, weathering and the loss of
-              painted plaster have altered its surfaces. UNESCO inscribed the
-              Ellora Caves on the World Heritage List in 1983.
-            </p>
             <button class="next" data-page="architecture">
               Explore the architecture <i data-lucide="arrow-right"></i>
             </button>
@@ -241,7 +257,14 @@
         <div id="rail"><div id="thumb"></div></div>
       </div>
     </dialog>
-    <div id="loading"><img src="/assets/images/mark.svg" alt="" />Ellora</div>
+    <div id="loading" role="status">
+      <img
+        src="/assets/images/mark.svg"
+        width="45"
+        height="45"
+        alt="Loading Kailasa Temple"
+      />
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

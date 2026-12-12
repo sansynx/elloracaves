@@ -25,6 +25,8 @@ new Soundscape(el<HTMLButtonElement>("sound"));
 const viewer = new Viewer(canvas, explore);
 const notes = fieldNotes(inspect);
 const progress = timeline(tour, reset);
+const portrait = matchMedia("(max-aspect-ratio: 109/100)");
+portrait.addEventListener("change", layout);
 let manual = false,
   clean = false,
   detail = -1;
@@ -32,22 +34,30 @@ const pins = details.slice(0, 3).map((d, i) => {
   const pin = document.createElement("button");
   pin.className = "marker";
   pin.ariaLabel = d.name;
-  pin.innerHTML = "<span>" + d.name + "</span>";
+  const label = document.createElement("span");
+  label.textContent = d.name;
+  pin.append(label);
   pin.onclick = () => inspect(i);
   el("markers").append(pin);
   return pin;
 });
 
 function layout() {
-  el("opening").inert = !tour.title;
+  const outro = portrait.matches && tour.finished && !manual && detail < 0;
+  document.body.classList.toggle("outro", outro);
+  el("opening").inert = !tour.title && !outro;
   canvas.inert = tour.title || tour.mode === "entering";
   document.body.classList.toggle("entering", tour.mode === "entering");
-  el("opening").setAttribute("aria-hidden", String(!tour.title || clean));
+  el("opening").setAttribute(
+    "aria-hidden",
+    String(el("opening").inert || clean),
+  );
   el("veil").style.opacity = String(tour.veil);
   document.body.classList.toggle("intro", tour.title);
   document.body.classList.toggle("clean", clean);
   el("markers").hidden = !tour.finished || manual || detail >= 0 || clean;
-  el("guide").hidden = el("replay").hidden = !tour.finished;
+  el("guide").hidden = !tour.finished;
+  el("replay").hidden = !tour.finished || outro;
   el("detail").hidden = detail < 0;
   viewer.center(clean || (!tour.cover && detail < 0));
 }
@@ -59,8 +69,8 @@ function reset() {
 }
 function explore() {
   if (tour.cover || tour.mode === "entering") return;
+  // Keep the selected caption while the visitor inspects it from other angles.
   manual = true;
-  detail = -1;
   layout();
 }
 function inspect(i: number) {
@@ -70,6 +80,7 @@ function inspect(i: number) {
   el("description").textContent = details[i].body;
   layout();
   viewer.go(details[i].view);
+  el("dismiss").focus({ preventScroll: true });
 }
 function restart(opening = false) {
   if (clean) focus();
@@ -87,7 +98,7 @@ function begin() {
   tour.begin();
   layout();
 }
-el("opening").onclick = begin;
+el("opening").onclick = () => (tour.finished ? restart() : begin());
 el("replay").onclick = () => restart();
 el("brand").onclick = () => restart(true);
 el("home").onclick = el("dismiss").onclick = reset;
@@ -193,7 +204,9 @@ function animate(now: number) {
   }
   progress();
   lastCover = tour.cover;
-  if (viewer.draw(switchScene || tour.reduced || !dt ? 1 : dt, t)) {
+  if (
+    viewer.draw(switchScene || tour.reduced || !dt ? 1 : dt, t, tour.seeking)
+  ) {
     if (!el("markers").hidden) positionPins();
     if (document.body.inert) {
       // Reveal only the fully textured frame, with the title set in its final font.
@@ -205,6 +218,9 @@ function animate(now: number) {
   requestAnimationFrame(animate);
 }
 layout();
-void Promise.all([viewer.ready, document.fonts.ready]).then(() => {
+const fonts = ["500", "italic 500", "700"].map((weight) =>
+  document.fonts.load(weight + ' 18px "Cormorant Garamond"'),
+);
+void Promise.all([viewer.ready, Promise.allSettled(fonts)]).then(() => {
   requestAnimationFrame(animate);
 });

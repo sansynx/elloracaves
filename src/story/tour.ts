@@ -43,8 +43,8 @@ export class Tour {
   seek(value: number) {
     this.position = Math.min(end, Math.max(0, value));
     this.mode = this.position === end ? "finished" : "tour";
-    this.hold = 3;
-    this.paused = this.reduced;
+    this.hold = 0;
+    this.paused ||= this.reduced;
   }
   advance(dt: number) {
     if (this.title || this.paused || this.seeking || this.finished) return;

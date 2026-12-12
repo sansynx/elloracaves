@@ -2,7 +2,7 @@
 
 [Explore Kailasa Temple](https://elloratemples.pages.dev) · Cave 16, Maharashtra, India
 
-Click or tap to begin. The tour plays through seven stages of rock-cut construction, from the first trenches to the present-day courtyard. Drag to look around, pinch or scroll to zoom, and tap the speaker for sound. At the end, open **Field notes** for the history, six architectural close-ups and sources.
+Click or tap to begin. The tour plays through seven stages of rock-cut construction, from the first trenches to the present-day courtyard. Drag the timeline to revisit any moment. Drag the scene to look around, pinch or scroll to zoom, and tap the speaker for sound. At the end, open **Field notes** for the history, six architectural close-ups and sources.
 
 ![Desktop opening with Kailasa Temple and the construction timeline](docs/images/desktop.webp)
 

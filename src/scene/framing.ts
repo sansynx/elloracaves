@@ -39,8 +39,7 @@ export function cutProgress(phase: number) {
   return smooth((phase - 1.63) / 0.9);
 }
 
-// Keep tilt and height independent of azimuth. The fixed detail shots
-// ease into the free orbit as their caption and framing fall away.
+// Keep tilt and height independent of azimuth during free orbit.
 export function orbitEye(
   eye: Vector3,
   sight: Vector3,

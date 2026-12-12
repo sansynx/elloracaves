@@ -55,7 +55,7 @@ function chapterList(list: HTMLElement) {
     el(button.getAttribute("aria-controls")!).inert = !open;
   }
 
-  chapters.slice(0, -1).forEach((chapter, i) => {
+  chapters.forEach((chapter, i) => {
     const row = document.createElement("div");
     const heading = document.createElement("h4");
     const button = document.createElement("button");
@@ -120,13 +120,27 @@ export function fieldNotes(inspect: (i: number) => void) {
     dialog.showModal();
     show("history");
   };
-  el("close").onclick = () => dialog.close();
+  // Keep the reader modal and in its original layout until the exit has
+  // finished. Native close() immediately restores focus to the page.
+  async function close(place?: number) {
+    if (!dialog.open || dialog.classList.contains("closing")) return;
+    dialog.classList.add("closing");
+    await Promise.allSettled(dialog.getAnimations().map((a) => a.finished));
+    dialog.close();
+    dialog.classList.remove("closing");
+    if (place !== undefined) inspect(place);
+  }
+  dialog.oncancel = (event) => {
+    event.preventDefault();
+    void close();
+  };
+  el("close").onclick = () => void close();
   dialog.onclick = (event) => {
     if (
       event.target === dialog &&
       event.clientX < dialog.getBoundingClientRect().left
     )
-      dialog.close();
+      void close();
   };
   dialog.querySelectorAll("a").forEach((link) => {
     link.target = "_blank";
@@ -136,12 +150,10 @@ export function fieldNotes(inspect: (i: number) => void) {
   chapterList(el("sequence"));
   details.forEach((detail, i) => {
     const button = document.createElement("button");
-    button.innerHTML = "<small>0" + (i + 1) + "</small>" + detail.name;
-    button.append(createElement(MoveUpRight));
-    button.onclick = () => {
-      dialog.close();
-      inspect(i);
-    };
+    const number = document.createElement("small");
+    number.textContent = String(i + 1).padStart(2, "0");
+    button.append(number, detail.name, createElement(MoveUpRight));
+    button.onclick = () => void close(i);
     el("places").append(button);
   });
   return dialog;

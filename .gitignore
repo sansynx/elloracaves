@@ -5,3 +5,5 @@
 
 /.wrangler/
 .env*
+.local/
+*.local
