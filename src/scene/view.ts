@@ -24,6 +24,7 @@ export const home: Pose = {
   look: [0, 12.89, -2],
 };
 export class Viewer {
+  readonly ready = loadMaterials();
   private renderer: T.WebGLRenderer;
   private scene = new T.Scene();
   private camera = new T.PerspectiveCamera(38, 1, 0.4, 720);
@@ -55,9 +56,6 @@ export class Viewer {
       powerPreference: "high-performance",
     }));
     const scene = this.scene;
-    loadMaterials(() => {
-      this.dirty = true;
-    });
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
@@ -128,9 +126,6 @@ export class Viewer {
     resize();
     window.addEventListener("resize", resize);
     bindGestures(canvas, this, touch);
-  }
-  get altitude() {
-    return this.camera.position.y;
   }
   center(on: boolean) {
     this.centered = on;

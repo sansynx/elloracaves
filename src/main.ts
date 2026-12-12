@@ -21,7 +21,7 @@ if (
   throw Error("WebGL 2 unavailable");
 }
 const tour = new Tour(matchMedia("(prefers-reduced-motion: reduce)").matches);
-const audio = new Soundscape(el<HTMLButtonElement>("sound"));
+new Soundscape(el<HTMLButtonElement>("sound"));
 const viewer = new Viewer(canvas, explore);
 const notes = fieldNotes(inspect);
 const progress = timeline(tour, reset);
@@ -109,7 +109,8 @@ el("full").onclick = async () => {
   }
 };
 window.onkeydown = (e) => {
-  if (notes.open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (document.body.inert || notes.open || e.ctrlKey || e.metaKey || e.altKey)
+    return;
   if (tour.title || tour.mode === "entering") {
     if (
       tour.title &&
@@ -194,10 +195,16 @@ function animate(now: number) {
   lastCover = tour.cover;
   if (viewer.draw(switchScene || tour.reduced || !dt ? 1 : dt, t)) {
     if (!el("markers").hidden) positionPins();
-    el("loading").hidden = true;
+    if (document.body.inert) {
+      // Reveal only the fully textured frame, with the title set in its final font.
+      const loading = el("loading");
+      document.body.inert = false;
+      loading.hidden = true;
+    }
   }
-  audio.mix(t, viewer.altitude, tour.moving);
   requestAnimationFrame(animate);
 }
 layout();
-requestAnimationFrame(animate);
+void Promise.all([viewer.ready, document.fonts.ready]).then(() => {
+  requestAnimationFrame(animate);
+});

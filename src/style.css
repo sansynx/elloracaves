@@ -26,6 +26,7 @@ body {
   user-select: none;
 }
 button {
+  -webkit-tap-highlight-color: #efbb6633;
   appearance: none;
   background: transparent;
   border: 0;
@@ -461,6 +462,15 @@ footer {
   gap: 16px;
   letter-spacing: 0.2em;
   background: #291a10;
+}
+#loading[hidden] {
+  display: flex !important;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.38s ease-out,
+    visibility 0s 0.38s;
 }
 #loading img {
   width: 45px;

@@ -11,10 +11,18 @@
       name="description"
       content="Explore the making of Kailasa Temple at Ellora, India. Follow seven stages of the excavation and orbit the carved monument in 3D."
     />
+    <style>
+      html {
+        background: #291a10;
+      }
+    </style>
+    <link rel="preload" as="image" href="/assets/materials/cliff_side.webp" />
+    <link rel="preload" as="image" href="/assets/materials/grass_ground.webp" />
+    <link rel="preload" as="image" href="/assets/materials/rock_face_04.webp" />
     <title>Ellora Caves · Kailasa Temple</title>
     <link rel="icon" href="/assets/images/mark.svg" />
   </head>
-  <body class="intro">
+  <body class="intro" inert>
     <canvas
       id="stage"
       tabindex="0"
@@ -126,13 +134,13 @@
       </div>
       <div id="sections" role="group" aria-label="Field notes sections">
         <button aria-pressed="true" data-page="history">
-          <i data-lucide="landmark"></i> History
+          <i data-lucide="scroll-text" aria-hidden="true"></i> History
         </button>
         <button aria-pressed="false" data-page="architecture">
-          <i data-lucide="scan-eye"></i> Details
+          <i data-lucide="search" aria-hidden="true"></i> Details
         </button>
         <button aria-pressed="false" data-page="reading">
-          <i data-lucide="library"></i> Sources
+          <i data-lucide="book-open-text" aria-hidden="true"></i> Sources
         </button>
       </div>
       <div class="paper">

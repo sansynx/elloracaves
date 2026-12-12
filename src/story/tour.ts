@@ -30,11 +30,6 @@ export class Tour {
   get title() {
     return this.mode === "opening";
   }
-  get moving() {
-    return (
-      this.mode === "tour" && !this.paused && !this.seeking && this.hold <= 0
-    );
-  }
   get finished() {
     return this.mode === "finished";
   }

@@ -30,28 +30,31 @@ const textures = {
   basaltMap: { value: stone.value as T.Texture },
   loaded: { value: 0 },
 };
-export function loadMaterials(redraw: () => void) {
+export async function loadMaterials() {
   const loader = new T.TextureLoader();
-  async function read(path: string, uniform: { value: T.Texture }) {
-    const map = await loader.loadAsync("/assets/materials/" + path + ".webp");
-    map.wrapS = map.wrapT = T.RepeatWrapping;
-    map.anisotropy = 4;
-    // The shader interprets these channels as mineral and pigment masks.
-    uniform.value = map;
-  }
-  void Promise.all([
-    read("cliff_side", textures.faceMap),
-    read("grass_ground", textures.grassMap),
-    read("rock_face_04", textures.basaltMap),
-  ])
-    .then(() => {
-      textures.loaded.value = 1;
-      redraw();
-    })
-    .catch(() => {
-      textures.loaded.value = 0;
-      redraw();
-    });
+  const maps = ["cliff_side", "grass_ground", "rock_face_04"].map(
+    async (path) => {
+      const map = await loader.loadAsync("/assets/materials/" + path + ".webp");
+      map.wrapS = map.wrapT = T.RepeatWrapping;
+      map.anisotropy = 4;
+      return map;
+    },
+  );
+  // Commit the three maps as a unit. If a request fails or stalls, keep the
+  // procedural stone for the entire visit, even if that map arrives later.
+  let timeout: number | undefined;
+  const fallback = new Promise<null>((resolve) => {
+    timeout = window.setTimeout(() => resolve(null), 12000);
+  });
+  const ready = await Promise.race([
+    Promise.all(maps).catch(() => null),
+    fallback,
+  ]);
+  clearTimeout(timeout);
+  if (!ready) return;
+  [textures.faceMap.value, textures.grassMap.value, textures.basaltMap.value] =
+    ready;
+  textures.loaded.value = 1;
 }
 export function surface(kind: "temple" | "cut" | "land", shade?: T.Texture) {
   const material = new T.MeshLambertMaterial({ side: T.DoubleSide });

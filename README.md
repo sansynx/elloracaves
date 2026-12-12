@@ -14,7 +14,7 @@ Click or tap to begin. The tour plays through seven stages of rock-cut construct
 
 ## How it works
 
-TypeScript and Three.js generate the temple, cliffs and trees. A closed rock mesh and a moving cut plane reveal the architecture and its shadows from the top down. GLSL shaders blend basalt, plaster and weathering. Web Audio mixes original synthesized wind, stone strikes and a flute and drone score as the camera moves.
+TypeScript and Three.js generate the temple, cliffs and trees. A closed rock mesh and a moving cut plane reveal the architecture and its shadows from the top down. GLSL shaders blend basalt, plaster and weathering. Web Audio fades in a quiet, original bansuri-style flute loop when you enable sound.
 
 The model illustrates the exterior. Excavation timing, sculpture, colour and landscaping are interpretive. The [historical overview](https://en.wikipedia.org/wiki/Kailasa_Temple,_Ellora) and [site description](https://whc.unesco.org/en/list/243/) are linked in the tour.
 

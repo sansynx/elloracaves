@@ -19,16 +19,44 @@
 #notes[open] {
   display: flex;
   flex-direction: column;
-  animation: arrive 0.22s ease-out;
 }
-@keyframes arrive {
-  from {
-    opacity: 0.3;
+@supports (transition-behavior: allow-discrete) {
+  #notes,
+  #notes::backdrop {
+    opacity: 0;
+    transition:
+      opacity 200ms ease-out,
+      transform 240ms cubic-bezier(0.22, 0.7, 0.2, 1),
+      overlay 240ms allow-discrete,
+      display 240ms allow-discrete;
+  }
+  #notes {
+    transform: translateX(24px);
+  }
+  #notes[open],
+  #notes[open]::backdrop {
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    #notes[open],
+    #notes[open]::backdrop {
+      opacity: 0;
+    }
+    #notes[open] {
+      transform: translateX(24px);
+    }
   }
 }
 #notes::backdrop {
   background: #14100a73;
   backdrop-filter: blur(4px);
+}
+#notes :is(button, a) {
+  -webkit-tap-highlight-color: transparent;
+}
+#notes :is(button, a):active {
+  background-color: #89442012;
 }
 #notes :focus-visible {
   outline: 2px solid var(--rust);
@@ -44,7 +72,7 @@
 dt,
 #places button,
 .next,
-summary {
+#sequence button {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -78,12 +106,20 @@ summary {
 }
 #sections button {
   height: 49px;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease;
   font-size: 13px;
   color: var(--soft);
   border-bottom: 2px solid transparent;
   font-weight: 650;
 }
-#sections svg,
+#sections svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  stroke-width: 1.75;
+}
 dt svg {
   width: 17px;
 }
@@ -167,7 +203,7 @@ dt svg {
   letter-spacing: -0.023em;
 }
 #places button,
-summary,
+#sequence button,
 .next,
 #reading a {
   width: 100%;
@@ -180,24 +216,60 @@ summary,
   cursor: pointer;
 }
 #places svg,
-summary:after,
+#sequence svg,
 .next svg {
   margin-left: auto;
   width: 18px;
   color: var(--rust);
 }
-summary {
-  list-style: none;
+#sequence {
+  overflow-anchor: none;
+  --fold: 290ms cubic-bezier(0.22, 0.68, 0.26, 1);
 }
-summary::-webkit-details-marker {
-  display: none;
+#sequence > div {
+  border-bottom: 1px solid var(--rule);
+  scroll-margin-block: 12px;
 }
-summary:after {
-  content: "+";
-  font: 400 23px/1 var(--serif);
+#sequence h4 {
+  margin: 0;
 }
-details[open] summary:after {
-  content: "−";
+#sequence button {
+  border: 0;
+  text-align: left;
+  gap: 14px;
+}
+#sequence svg {
+  flex: none;
+  height: 18px;
+  transition: transform var(--fold);
+}
+#sequence [aria-expanded="true"] {
+  color: var(--rust);
+}
+#sequence [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.chapter {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows var(--fold),
+    opacity 190ms ease-out;
+}
+.chapter[inert] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+#sequence p {
+  margin: 0;
+  overflow: hidden;
+  min-height: 0;
+}
+#sequence p::after {
+  content: "";
+  display: block;
+  height: 18px;
 }
 #notes .next {
   margin-top: 28px;
@@ -225,7 +297,7 @@ details[open] summary:after {
   width: 18px;
   color: var(--rust);
 }
-#notes :is(a, button, summary):hover {
+#notes :is(a, button):hover {
   color: var(--rust);
 }
 #notes dl {
@@ -259,5 +331,11 @@ details[open] summary:after {
   }
   .plate {
     padding-top: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #notes::backdrop {
+    transition: none;
   }
 }

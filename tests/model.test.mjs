@@ -23,7 +23,7 @@ const { bindGestures } = await loader.ssrLoadModule(
 
 const { Tour, secondsPerStep } =
   await loader.ssrLoadModule("/src/story/tour.ts");
-const { levels } = await loader.ssrLoadModule("/src/audio/soundscape.ts");
+const { Soundscape } = await loader.ssrLoadModule("/src/audio/soundscape.ts");
 test("The cut removes rock continuously and scrubs back deterministically", () => {
   const quarry = excavation();
   const points = quarry.geometry.attributes.position;
@@ -159,13 +159,60 @@ test("Scrubbing holds a stage and reduced motion waits for explicit playback", (
   for (let i = 0; i < 100; i++) tour.advance(0.1);
   assert.ok(tour.position > 1);
 });
-test("Wind rises with altitude and chisel strikes stop when carving ends or playback stops", () => {
-  assert.ok(levels(2, 110, 1)[0] > levels(2, 20, 1)[0]);
-  assert.ok(levels(2, 50, 1)[1] > 0);
-  assert.equal(levels(2, 50, 0)[1], 0);
-  assert.equal(levels(6, 50, 1)[1], 0);
-  assert.equal(levels(0, 50, 1)[1], 0);
-  assert.ok(levels(6, 50, 1)[2] > levels(3, 50, 1)[2]);
+test("Sound is opt-in and reuses a single flute loop with soft fades", async (t) => {
+  const requests = [],
+    fades = [];
+  let starts = 0;
+  const source = { connect: () => output, start: () => starts++ };
+  const output = {
+    connect() {},
+    gain: { setTargetAtTime: (value, _, tau) => fades.push([value, tau]) },
+  };
+  class Audio {
+    resume() {}
+    suspend() {}
+    decodeAudioData() {}
+    createBufferSource() {
+      return source;
+    }
+    createGain() {
+      return output;
+    }
+  }
+  const button = {
+    setAttribute(name, value) {
+      this[name] = value;
+    },
+  };
+  globalThis.document = { addEventListener() {} };
+  globalThis.window = globalThis;
+  globalThis.AudioContext = Audio;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    requests.push(url);
+    return new Response(new ArrayBuffer(8));
+  });
+  try {
+    new Soundscape(button);
+    assert.equal(requests.length, 0);
+    for (const attempt of [1, 2, 3]) {
+      button.onclick();
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(button["aria-pressed"], String(attempt !== 2));
+    }
+    assert.deepEqual(requests, ["/assets/audio/bansuri.mp3"]);
+    assert.equal(starts, 1);
+    assert.equal(source.loop, true);
+    assert.equal(output.gain.value, 0);
+    assert.deepEqual(
+      fades.map(([gain]) => gain),
+      [1, 0, 1],
+    );
+    assert.ok(fades.every(([, tau]) => tau > 0));
+  } finally {
+    delete globalThis.AudioContext;
+    delete globalThis.window;
+    delete globalThis.document;
+  }
 });
 
 test("Changing the cover for uncut rock is concealed even at low frame rates", () => {

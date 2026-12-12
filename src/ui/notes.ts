@@ -1,4 +1,4 @@
-import { ArrowUpRight, createElement, MoveUpRight } from "lucide";
+import { ArrowUpRight, ChevronDown, createElement, MoveUpRight } from "lucide";
 import { chapters, details } from "../story/chapters";
 import { el } from "./elements";
 
@@ -45,6 +45,58 @@ function scrollbar() {
   return update;
 }
 
+// Single-select accordion. Keep the panels in flow so interrupted CSS
+// transitions reverse from their current size, including on rapid taps.
+function chapterList(list: HTMLElement) {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let active: HTMLButtonElement | undefined;
+  function expand(button: HTMLButtonElement, open: boolean) {
+    button.setAttribute("aria-expanded", String(open));
+    el(button.getAttribute("aria-controls")!).inert = !open;
+  }
+
+  chapters.slice(0, -1).forEach((chapter, i) => {
+    const row = document.createElement("div");
+    const heading = document.createElement("h4");
+    const button = document.createElement("button");
+    const number = document.createElement("small");
+    number.textContent = String(i + 1).padStart(2, "0");
+    const arrow = createElement(ChevronDown);
+    arrow.setAttribute("aria-hidden", "true");
+    button.append(number, chapter.title, arrow);
+    heading.append(button);
+
+    const panel = document.createElement("div");
+    panel.id = "step-" + i;
+    panel.className = "chapter";
+    const body = document.createElement("p");
+    body.textContent = chapter.body;
+    panel.append(body);
+    button.setAttribute("aria-controls", panel.id);
+    row.append(heading, panel);
+    list.append(row);
+    function reveal() {
+      if (active === button && !panel.inert) {
+        row.scrollIntoView({
+          block: "nearest",
+          behavior: reduced.matches ? "instant" : "smooth",
+        });
+      }
+    }
+    panel.ontransitionend = (event) => {
+      if (event.propertyName === "grid-template-rows") reveal();
+    };
+    expand(button, false);
+    button.onclick = () => {
+      const open = active !== button;
+      if (active) expand(active, false);
+      if (open) expand(button, true);
+      active = open ? button : undefined;
+      if (open && reduced.matches) reveal();
+    };
+  });
+}
+
 export function fieldNotes(inspect: (i: number) => void) {
   const dialog = el<HTMLDialogElement>("notes");
   const update = scrollbar();
@@ -81,18 +133,7 @@ export function fieldNotes(inspect: (i: number) => void) {
     link.rel = "noopener noreferrer";
     link.append(createElement(ArrowUpRight));
   });
-  chapters.slice(0, -1).forEach((chapter, i) => {
-    const row = document.createElement("details");
-    row.innerHTML =
-      "<summary><small>0" +
-      (i + 1) +
-      "</small>" +
-      chapter.title +
-      "</summary><p>" +
-      chapter.body +
-      "</p>";
-    el("sequence").append(row);
-  });
+  chapterList(el("sequence"));
   details.forEach((detail, i) => {
     const button = document.createElement("button");
     button.innerHTML = "<small>0" + (i + 1) + "</small>" + detail.name;
