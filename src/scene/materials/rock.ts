@@ -1,3 +1,5 @@
+import { gardenSize, gardenStart } from "../garden";
+import { cutProgress } from "../framing";
 import { cutawayGLSL } from "./cutaway";
 import * as T from "three";
 import { smooth } from "../stone";
@@ -7,7 +9,7 @@ export function cutaway(eye: T.Vector3, aim: T.Vector3, t: number) {
   const diff = carve.value.subVectors(eye, aim);
   present.value = smooth(t - 5);
   groundCover.value = 1 - smooth((t - 1.9) / 0.78);
-  const amount = smooth((t - 1.63) / 0.9);
+  const amount = cutProgress(t);
   const dir = Math.atan2(diff.x, diff.z);
   carve.value.set(
     Math.sin(dir) * amount,
@@ -56,12 +58,17 @@ export async function loadMaterials() {
     ready;
   textures.loaded.value = 1;
 }
-export function surface(kind: "temple" | "cut" | "land", shade?: T.Texture) {
+export function surface(
+  kind: "temple" | "cut" | "land",
+  shade?: T.Texture,
+  plan?: T.Texture,
+) {
   const material = new T.MeshLambertMaterial({ side: T.DoubleSide });
   material.customProgramCacheKey = () => kind;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, textures);
     if (shade) shader.uniforms.treeShade = { value: shade };
+    if (plan) shader.uniforms.gardenPlan = { value: plan };
     shader.uniforms.carve = carve;
     shader.uniforms.mineral = stone;
     shader.uniforms.groundCover = groundCover;
@@ -93,7 +100,7 @@ export function surface(kind: "temple" | "cut" | "land", shade?: T.Texture) {
       );
     shader.fragmentShader =
       vary +
-      "uniform sampler2D faceMap, grassMap, basaltMap, treeShade; uniform float loaded; uniform sampler2D mineral; uniform float finish;uniform float present; uniform float groundCover;\n" +
+      "uniform sampler2D faceMap, grassMap, basaltMap, treeShade, gardenPlan; uniform float loaded; uniform sampler2D mineral; uniform float finish;uniform float present; uniform float groundCover;\n" +
       shader.fragmentShader
         .replace(
           "#include <color_fragment>",
@@ -157,22 +164,27 @@ export function surface(kind: "temple" | "cut" | "land", shade?: T.Texture) {
       if(p.y>.04){
         vec3 ledge=mix(vec3(.145,.138,.131),vec3(.413,.37,.313),rock.r)*(.52+.89*chips.g);
         meadow=mix(meadow,ledge,walk*.97*(1.-groundCover));
-        float trail=abs(rimDistance-9.-2.16*sin(.093*p.z));
-        if(p.x>22.)meadow=mix(meadow,vec3(.364,.325,.263),present*(1.-smoothstep(.0,.21,erosion))*(1.-smoothstep(.54,.71,trail)));
+        float trail=abs(rimDistance-9.-2.16*sin(.093*p.z)+.52*(rock.r-.5));
+        if(p.x>22.)meadow=mix(meadow,vec3(.228,.172,.117)*(.61+.74*chips.g+.28*grain.b),present*(1.-smoothstep(.0,.21,erosion))*(1.-smoothstep(.37,.95,trail)));
       }else{
-        float dist=p.z-41., x=abs(p.x);
-        float bend=7.*smoothstep(37.,72.,dist);
-        float outer=3.4+20.6*smoothstep(3.,37.,dist)-bend;
-        float inner=-1.+20.7*smoothstep(17.,37.,dist)-bend;
-        float path=max(x-outer,inner-x);
-        float edge=1.-smoothstep(.33,.49,abs(path-.35));
-        vec3 gravel=mix(vec3(.334,.28,.233),vec3(.56,.49,.395),grain.g);
-        vec3 lawn=meadow*.64+vec3(.044,.068,.011);
-        float paving=smoothstep(.456,.495,max(abs(fract(p.x*.82)-.5),abs(fract(p.z*1.24)-.5)));
-        gravel*=1.-.093*paving;
-        vec3 garden=mix(lawn,gravel,1.-smoothstep(-.09,.08,path));
-        garden=mix(garden,mix(vec3(.185,.25,.049),vec3(.772,.464,.038),smoothstep(.35,.66,grain.g))*(.61+grain.g),edge);
-        meadow=mix(meadow,garden,smoothstep(.01,.53,present)*(1.-smoothstep(64.,70.,dist)));
+        float reach=max(0.,abs(p.x)-42.);
+        vec2 planUV=vec2(clamp(p.x,-42.,42.),p.z-${gardenStart.toFixed(1)}+.95*sin(.14*reach))/${gardenSize.toFixed(1)}+vec2(.5,0.);
+        vec2 path=texture2D(gardenPlan,planUV+.0016*(grain.rg-.5)).rg;
+        float bounds=(1.-smoothstep(23.,52.,reach))*(1.-smoothstep(.91,.98,planUV.y));
+        // Stagger the joints of warm, irregular basalt slabs. Filter them at
+        // aerial distances to keep narrow seams from shimmering in motion.
+        vec2 block=p.xz*vec2(1.15,1.71)+.027*(grain.rg-.5);
+        float row=floor(block.y);
+        block.x+=fract(sin(row*13.43)*839.76);
+        float tile=fract(sin(dot(floor(block),vec2(17.25,32.87)))*742.32);
+        vec2 joint=abs(fract(block)-.5);
+        float seams=smoothstep(.448,.5,max(joint.x,joint.y))*(1.-smoothstep(.1,.68,max(fwidth(p.x),fwidth(p.z))));
+        vec3 paving=mix(vec3(.175,.139,.108),vec3(.38,.309,.227),.42*tile+.58*rock.r);
+        paving*=(.56+.55*chips.g+.31*stain.g+.21*grain.g)*(1.-.25*seams);
+        vec3 lawn=meadow*.85+vec3(.021,.027,.003);
+        float built=smoothstep(.05,.7,present)*bounds;
+        vec3 garden=mix(lawn,paving,smoothstep(.06,.94,path.r))*(1.-.75*path.g);
+        meadow=mix(meadow,garden,built);
       }
       meadow=mix(meadow,mix(vec3(.082,.074,.066),vec3(.074,.081,.033),smoothstep(3.,14.,rimDistance))*(.39+.78*chips.r+.64*rock.g),smoothstep(.035,.86,erosion));
       basalt=meadow*mix(max(.16,contact),1.,smoothstep(.46,.50,edge));

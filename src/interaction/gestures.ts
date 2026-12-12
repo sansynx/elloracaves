@@ -53,7 +53,11 @@ export function bindGestures(
         event.pointerType === "touch"
           ? Math.min(0.0083, 4.8 / Math.min(innerWidth, innerHeight))
           : 0.0057;
-      camera.orbit(-dx * gain, dy * gain * 0.64);
+      // Absorb small vertical finger drift during a horizontal sweep.
+      // Pure vertical drags retain their full travel.
+      const tilt =
+        Math.sign(dy) * Math.max(0, Math.abs(dy) - Math.abs(dx) * 0.08);
+      camera.orbit(-dx * gain, tilt * gain * 0.64);
     }
     p.x = x;
     p.y = y;

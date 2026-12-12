@@ -96,7 +96,8 @@ export function trees() {
     const s = i % 2 ? 1 : -1;
     const z = 49 + rand() * 80;
     const x = s * (32 + rand() * 62);
-    tree(x, -0.14, z, 0.69 + rand() * 1.55);
+    const besideWalk = z > 51 && z < 61;
+    tree(x, -0.14, besideWalk ? z + 11 : z, 0.69 + rand() * 1.55);
   }
   for (const side of [-1, 1]) {
     tree(side * 13, -0.12, 49, 0.46);

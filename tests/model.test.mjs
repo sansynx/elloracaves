@@ -9,7 +9,7 @@ const loader = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 after(() => loader.close());
-const { clearance } = await loader.ssrLoadModule("/src/scene/framing.ts");
+const { orbitEye } = await loader.ssrLoadModule("/src/scene/framing.ts");
 const { excavation, carvingLevel } = await loader.ssrLoadModule(
   "/src/scene/quarry.ts",
 );
@@ -66,19 +66,24 @@ test("Camera clearance covers the crown, hall and pavilion and leaves distant vi
     [1, 15.6],
     [22.4, 13.6],
   ]) {
-    const eye = new Vector3(0, 9, z);
-    assert.ok(eye.y + clearance(eye, 6) > roof + 1);
+    const eye = new Vector3();
+    orbitEye(eye, new Vector3(), new Vector3(0, 9, z), 0, Math.PI / 2, 3, 6);
+    assert.ok(eye.y > roof + 1);
   }
-  assert.equal(clearance(new Vector3(0, 25, 85), 6), 0);
+  const eye = new Vector3();
+  orbitEye(eye, new Vector3(), new Vector3(0, 25, 0), 0, 0, 85, 6);
+  assert.deepEqual(eye, new Vector3(0, 25, 85));
 });
 test("One gesture can orbit, pinch, pan and return to a single finger", () => {
   const canvas = { setPointerCapture() {} };
   const pan = [0, 0];
+  const tilts = [];
   let zoom = 1,
     orbits = 0,
     begins = 0;
   const actions = {
-    orbit() {
+    orbit(_, tilt) {
+      tilts.push(tilt);
       orbits++;
     },
     pan(x, y) {
@@ -111,9 +116,13 @@ test("One gesture can orbit, pinch, pan and return to a single finger", () => {
     assert.deepEqual(pan, [0, -20]);
     canvas.onpointerup(point(2, 250, 180));
     canvas.onpointermove(point(1, 65, 180));
+    canvas.onpointermove(point(1, 165, 185));
+    canvas.onpointermove(point(1, 165, 205));
+    assert.equal(tilts.at(-2), 0);
+    assert.ok(tilts.at(-1) > 0);
     canvas.onpointercancel(point(1, 65, 180));
     canvas.onpointermove(point(1, 30, 180));
-    assert.equal(orbits, 2);
+    assert.equal(orbits, 4);
     assert.equal(begins, 1);
   } finally {
     delete globalThis.window;
@@ -261,24 +270,68 @@ test("No open edges at the rim, front face or base when the trenches descend", (
 });
 
 test("Low orbits stay above the intact plateau around the entire rim", () => {
-  const eye = new Vector3();
-  for (const stage of [0, 0.57, 1.18, 1.6, 2, 2.5, 3, 3.6, 4, 5, 6]) {
-    for (let degree = 0; degree < 360; degree++) {
-      const angle = (degree * Math.PI) / 180;
+  const eye = new Vector3(),
+    sight = new Vector3();
+  for (const stage of [0, 0.57, 1.18, 1.6]) {
+    for (const [x, z] of [
+      [0, 0],
+      [-16, -28],
+      [16, 34],
+    ]) {
+      const aim = new Vector3(x, 3, z);
       for (const range of [12, 28, 43, 70, 98, 120, 151]) {
-        for (const [x, z] of [
-          [0, 0],
-          [-16, -28],
-          [16, 34],
-        ]) {
-          eye.set(
-            x + range * Math.sin(angle),
-            3 + range * Math.sin(0.113),
-            z + range * Math.cos(angle),
+        for (let degree = 0; degree < 360; degree++) {
+          orbitEye(
+            eye,
+            sight,
+            aim,
+            (degree * Math.PI) / 180,
+            0.113,
+            range,
+            stage,
           );
-          if (eye.z > 44 || (Math.abs(eye.x) < 23 && eye.z > -41)) continue;
-          const floor = plateau(eye.x, eye.z);
-          assert.ok(eye.y + clearance(eye, stage) > floor + 0.4);
+          if (eye.z <= 44) assert.ok(eye.y > plateau(eye.x, eye.z) + 0.4);
+        }
+      }
+    }
+  }
+});
+test("Three full turns each way preserve height, target and zoom at the side cliffs", () => {
+  const eye = new Vector3(),
+    sight = new Vector3();
+  for (const stage of [0, 1.18, 2, 3, 3.7, 4, 5, 6]) {
+    for (const aim of [
+      new Vector3(0, 10.5, 6),
+      new Vector3(-16, 3, -28),
+      new Vector3(16, 25, 34),
+    ]) {
+      for (const [range, tilt] of [
+        [116, 0.113],
+        [93, 0.113],
+        [46, 0.113],
+        [30, 0.113],
+        [22, 0.45],
+        [12, 1.25],
+        [21, 1.49],
+        [151, 1.49],
+      ]) {
+        orbitEye(eye, sight, aim, 0, tilt, range, stage);
+        const y = eye.y,
+          target = sight.clone(),
+          distance = eye.distanceTo(sight);
+        for (let degree = -1080; degree <= 1080; degree++) {
+          orbitEye(
+            eye,
+            sight,
+            aim,
+            (degree * Math.PI) / 180,
+            tilt,
+            range,
+            stage,
+          );
+          assert.equal(eye.y, y);
+          assert.ok(sight.equals(target));
+          assert.ok(Math.abs(distance - eye.distanceTo(sight)) < 1e-8);
         }
       }
     }

@@ -18,49 +18,66 @@ const roofs = [
   [-10.44, 20.79, 1.28, 1.28, 17.1],
   [10.44, 20.79, 1.28, 1.28, 17.1],
 ];
-// Lower the bound only where even the surrounding vertices are cut away.
-// The shader uses the same direction, with a wider falloff at each edge.
-function relief(eye: Vector3, cut: Vector3) {
-  const side =
-    smooth((Math.abs(eye.x) - 18) / 5) *
-    smooth((Math.sign(eye.x) * cut.x - 0.07) / 0.37);
-  const rear = smooth((-eye.z - 33) / 8) * smooth((-cut.y - 0.01) / 0.48);
-  const facing = smooth((eye.x * cut.x + eye.z * cut.y + 16) / 38);
-  return Math.max(side, rear) * cut.z * facing * (1 - smooth((eye.z - 42) / 4));
-}
-export function clearance(camera: Vector3, phase: number, cut?: Vector3) {
-  let minimum = 0;
+
+// The orbit crosses a roof if its radius lies between the nearest and
+// farthest points of that footprint. This also works for off-centre pans.
+// A radius of zero tests a single eye position for a fixed close-up.
+function roofHeight(center: Vector3, radius: number) {
+  let height = 0;
   for (const [x, z, w, d, y] of roofs) {
-    const gap = Math.hypot(
-      Math.max(0, Math.abs(camera.x - x) - w),
-      Math.max(0, Math.abs(camera.z - z) - d),
-    );
-    minimum = Math.max(minimum, (y + 1.45) * (1 - smooth(gap / 5.3)));
+    const dx = Math.abs(center.x - x),
+      dz = Math.abs(center.z - z);
+    const near = Math.hypot(Math.max(0, dx - w), Math.max(0, dz - d));
+    const far = Math.hypot(dx + w, dz + d);
+    const gap = Math.max(0, near - radius, radius - far);
+    height = Math.max(height, (y + 1.45) * (1 - smooth(gap / 10)));
   }
-  // Bound the full lens path, including the terrain OUTSIDE the courtyard.
-  // Leave room for plateau relief, interpolation across triangles and trees.
-  // The view direction is locked before applying this correction.
-  const x = Math.abs(camera.x),
-    z = camera.z;
-  const exterior = Math.max(x - 20, -z - 37);
-  const outward = Math.hypot(Math.max(0, x - 21), Math.max(0, -z - 39));
-  const crest = 38 - 21 * smooth((z + 15) / 57);
-  const fade = cut ? relief(camera, cut) : 0;
-  const plateau =
-    (crest + 7 + 0.104 * outward + 6 * smooth(outward / 18)) *
-    smooth((exterior + 5) / 6) *
-    (1 - smooth((z - 46) / 14)) *
-    (1 - 0.887 * fade);
-  const inside = Math.max(x - 29, -z - 47, z - 50);
-  const rock =
-    Math.min(crest, carvingLevel(phase) + 2) * (1 - smooth(inside / 6));
-  const valleyTrees = 13 * smooth((z - 42) / 7) * smooth((x - 8) / 8);
-  const gallery =
-    7.2 *
-    smooth((exterior + 2) / 3) *
-    (1 - smooth((exterior - 5) / 3)) *
-    (1 - smooth((z - 41) / 4));
-  minimum = Math.max(minimum, plateau, rock, valleyTrees, gallery);
-  const delta = minimum - camera.y;
-  return delta <= -2 ? 0 : delta >= 2 ? delta : (delta + 2) ** 2 / 8;
+  return height;
+}
+
+export function cutProgress(phase: number) {
+  return smooth((phase - 1.63) / 0.9);
+}
+
+// Keep tilt and height independent of azimuth. The fixed detail shots
+// ease into the free orbit as their caption and framing fall away.
+export function orbitEye(
+  eye: Vector3,
+  sight: Vector3,
+  aim: Vector3,
+  angle: number,
+  alt: number,
+  range: number,
+  phase: number,
+  fixed = 0,
+) {
+  const intact = 1 - cutProgress(phase);
+  const elevation = alt + Math.max(0, 0.59 - alt) * intact;
+  const radius = Math.cos(elevation) * range;
+  sight.copy(aim);
+  sight.y += Math.max(0, 22 - aim.y) * intact;
+  eye
+    .set(
+      Math.sin(angle) * radius,
+      Math.sin(elevation) * range,
+      Math.cos(angle) * radius,
+    )
+    .add(sight);
+
+  const roofsAbove = roofHeight(sight, radius);
+  const roof =
+    fixed > 0
+      ? roofsAbove + (roofHeight(eye, 0) - roofsAbove) * fixed
+      : roofsAbove;
+  // Before excavation, clear the entire plateau. The foreground shader
+  // lowers the terrain around the lens as the courtyard is opened.
+  const offset = Math.hypot(aim.x, aim.z);
+  const reach = radius + offset;
+  const trees = 4.5 * smooth((reach - 48) / 10);
+  const landscape = 7.25 + trees + intact * (41 + 0.1 * reach);
+  const stone =
+    (carvingLevel(phase) + 2) * (1 - smooth((radius - 60 - offset) / 12));
+  const floor = Math.max(roof, landscape, stone);
+  const delta = floor - eye.y;
+  eye.y += delta <= -2 ? 0 : delta >= 2 ? delta : (delta + 2) ** 2 / 8;
 }

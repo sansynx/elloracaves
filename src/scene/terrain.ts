@@ -16,12 +16,16 @@ export function plateau(x: number, z: number) {
     0,
     Math.hypot(Math.max(0, Math.abs(x) - 18), Math.max(0, -z - 36)) - 5,
   );
+  // Roll the outer shoulders down into the entrance valley, avoiding a
+  // vertical seam at the far end of the cliff in side views.
+  const valley = smooth((Math.abs(x) - 51) / 82) * smooth((z + 42) / 83);
   return (
-    ridge(x, z) +
-    smooth(d / 20) *
-      (2.3 * Math.sin(0.11 * x + 0.21 * z) +
-        1.16 * Math.sin(0.32 * x - 0.13 * z) +
-        0.09 * d)
+    (1 - valley) *
+    (ridge(x, z) +
+      smooth(d / 20) *
+        (2.3 * Math.sin(0.11 * x + 0.21 * z) +
+          1.16 * Math.sin(0.32 * x - 0.13 * z) +
+          0.09 * d))
   );
 }
 interface Rim {

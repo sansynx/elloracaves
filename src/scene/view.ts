@@ -1,5 +1,6 @@
+import { garden } from "./garden";
 import { bindGestures } from "../interaction/gestures";
-import { clearance } from "./framing";
+import { orbitEye } from "./framing";
 import * as T from "three";
 import {
   surface,
@@ -29,6 +30,7 @@ export class Viewer {
   private scene = new T.Scene();
   private camera = new T.PerspectiveCamera(38, 1, 0.4, 720);
   private quarry = excavation();
+  private approach = garden();
   private cut: T.Mesh;
   private aim = new T.Vector3(...home.look);
   private offset = new T.Vector3();
@@ -85,13 +87,15 @@ export class Viewer {
     );
     scene.fog = new T.FogExp2("#e6c19a", 0.0021);
     const woodland = trees();
+    const { plan, hedges } = this.approach;
+    scene.add(hedges);
     function add(
       geometry: T.BufferGeometry,
       type: Parameters<typeof surface>[0],
     ) {
       const mesh = new T.Mesh(
         geometry,
-        surface(type, type === "land" ? woodland.shadow : undefined),
+        type === "land" ? surface(type, woodland.shadow, plan) : surface(type),
       );
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -211,10 +215,17 @@ export class Viewer {
     this.dirty = false;
     this.framing += (frameTarget - this.framing) * step;
     this.angle += (d.angle - this.angle) * step;
+    // Rebase both angles together so dragging across north keeps momentum.
+    const turns = Math.round(this.angle / (2 * Math.PI)) * 2 * Math.PI;
+    this.angle -= turns;
+    d.angle -= turns;
     this.alt += (d.alt - this.alt) * step;
     this.range += (d.range - this.range) * step;
     this.aim.lerp(this.target, step);
     if (t !== this.last) {
+      const planted = smooth((smooth(t - 5) - 0.05) / 0.65);
+      this.approach.hedges.visible = planted > 0;
+      this.approach.hedges.scale.y = planted;
       finish(smooth(t - 4) * (1 - smooth(t - 5)));
       this.cut.visible = t < 4;
       this.monuments.visible = t > 3;
@@ -237,27 +248,17 @@ export class Viewer {
       innerWidth,
       innerHeight,
     );
-    // At the back of an uncut hill, a sightline to the eventual court
-    // floor crosses the rim. Tilt the orbit up until the trenches are visible.
-    const slope =
-      (1 - smooth((t - 1.55) / 0.92)) *
-      smooth((1 - Math.cos(this.angle)) / 0.7);
-    const elevation = this.alt + Math.max(0, 0.66 - this.alt) * slope;
-    const r = this.range,
-      c = Math.cos(elevation);
-    this.sight.copy(this.aim);
-    this.sight.y += Math.max(0, 25 - this.aim.y) * slope;
-    cam.position
-      .set(
-        Math.sin(this.angle) * c * r,
-        Math.sin(elevation) * r,
-        Math.cos(this.angle) * c * r,
-      )
-      .add(this.sight);
-    // Hold the cutaway fixed while raising the camera, so a correction
-    // cannot pull the foreground back up through the lens.
+    orbitEye(
+      cam.position,
+      this.sight,
+      this.aim,
+      this.angle,
+      this.alt,
+      this.range,
+      t,
+      this.framing,
+    );
     cutaway(cam.position, this.sight, t);
-    cam.position.y += clearance(cam.position, t, carve.value);
     cam.lookAt(this.sight);
     cam.updateMatrixWorld();
     this.renderer.render(this.scene, cam);
