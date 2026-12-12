@@ -1,5 +1,5 @@
 import * as T from "three";
-import { rng } from "./stone";
+import { gardenHedges, type HedgeRow } from "./hedges";
 
 // A plan in metres from the western gateway. Bake the walks and contact
 // shadows once, then sample them on the existing sloping valley floor.
@@ -43,67 +43,41 @@ export function garden() {
   ctx.bezierCurveTo(16, 61, 28, 58, 46, 54);
   ctx.stroke();
 
-  const shrubs: T.Vector2[] = [];
+  const rows: HedgeRow[] = [];
   ctx.globalCompositeOperation = "lighter";
-  ctx.strokeStyle = "#006000";
-  function hedge(...points: Point[]) {
+  function hedge(kind: HedgeRow["kind"], ...points: Point[]) {
     const curve = new T.SplineCurve(
       points.map(([x, z]) => new T.Vector2(x, z)),
     );
-    const samples = curve.getSpacedPoints(Math.ceil(curve.getLength() / 0.34));
-    shrubs.push(...samples);
+    const samples = curve.getSpacedPoints(Math.ceil(curve.getLength() / 0.14));
+    rows.push({ path: samples, kind });
     ctx.beginPath();
     for (const point of samples) ctx.lineTo(point.x + 0.12, point.y - 0.19);
-    ctx.lineWidth = 1.25;
-    ctx.stroke();
-    ctx.lineWidth = 0.8;
-    ctx.stroke();
+    // Feather the planted edge into the lawn in the mask's green channel.
+    ctx.strokeStyle = "#002800";
+    for (const width of [1.75, 1.45, 1.2, 1, 0.86]) {
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
   }
-  hedge([-13, 65], [-7, 61.8], [0, 61], [6, 62.4], [12, 66]);
-  hedge([-15.4, 74], [-7, 72.2], [1, 72], [8, 72.3], [15.1, 74]);
-  hedge([-20.4, 90], [-10, 88.4], [1, 88], [12, 88.6], [24.6, 91]);
-  hedge([-23.6, 101], [-11, 100], [2, 99], [13, 99.6], [22, 101]);
+  hedge("lawn", [-12.2, 65], [-7, 62.5], [0, 61.4], [6, 62.8], [10.6, 66]);
+  hedge("lawn", [-15, 74], [-7, 72.2], [1, 72], [8, 72.3], [13.8, 74]);
+  hedge("lawn", [-19.5, 90], [-10, 88.4], [1, 88], [12, 88.6], [24.6, 91]);
+  hedge("lawn", [-21.8, 101], [-11, 100], [2, 99], [13, 99.6], [22, 101]);
   for (const sign of [-1, 1]) {
     hedge(
+      "entrance",
       [5.5 * sign, 46.1],
-      [6.6 * sign, 51],
-      [9.3 * sign, 54.7],
-      [13 * sign, 55.8],
+      [6.35 * sign, 51],
+      [8.55 * sign, 54.4],
+      [13 * sign, 55.65],
     );
   }
 
   const plan = new T.CanvasTexture(canvas);
   plan.flipY = false;
   plan.anisotropy = 4;
-  // Overlapping leafy crowns share one draw call. Their shadows occupy the
-  // green channel of the path mask, avoiding another dynamic shadow pass.
-  const hedges = new T.InstancedMesh(
-    new T.IcosahedronGeometry(1, 1),
-    new T.MeshLambertMaterial(),
-    shrubs.length,
-  );
-  const random = rng(702),
-    seedling = new T.Object3D(),
-    color = new T.Color();
-  shrubs.forEach(({ x, y }, i) => {
-    seedling.position.set(
-      x + 0.11 * (random() - 0.5),
-      0.18 + random() * 0.07,
-      y + 0.14 * (random() - 0.5),
-    );
-    seedling.rotation.y = random() * Math.PI;
-    seedling.scale.set(
-      0.39 + random() * 0.15,
-      0.29 + random() * 0.16,
-      0.38 + random() * 0.17,
-    );
-    seedling.updateMatrix();
-    hedges.setMatrixAt(i, seedling.matrix);
-    hedges.setColorAt(
-      i,
-      color.setHSL(0.208 + 0.052 * random(), 0.42, 0.122 + 0.075 * random()),
-    );
-  });
+  const hedges = gardenHedges(rows);
   hedges.position.y = -0.12;
   return { plan, hedges };
 }

@@ -355,3 +355,38 @@ test("Three full turns each way preserve height, target and zoom at the side cli
     }
   }
 });
+
+test("Each hedge is a continuous strip with no triangles spanning the paths", async () => {
+  const { hedgeGeometry } = await loader.ssrLoadModule("/src/scene/hedges.ts");
+  const { Vector2 } = await import("three");
+  const row = (kind, z) => ({
+    kind,
+    path: Array.from(
+      { length: 31 },
+      (_, i) => new Vector2(i * 0.14, z + Math.sin(i / 12)),
+    ),
+  });
+  const geometry = hedgeGeometry([row("entrance", 48), row("lawn", 72)]);
+  const { position, normal, uv, color } = geometry.attributes;
+  for (const attribute of [position, normal, uv, color]) {
+    assert.equal(attribute.count, position.count);
+    assert.ok(attribute.array.every(Number.isFinite));
+  }
+  // Join the triangles by their shared vertices. Only the two planted
+  // rows should remain, with all vertices connected within each row.
+  const parent = Array.from({ length: position.count }, (_, i) => i);
+  function root(i) {
+    while (i !== parent[i]) i = parent[i];
+    return i;
+  }
+  const indices = geometry.index.array;
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i],
+      b = indices[i + 1],
+      c = indices[i + 2];
+    parent[root(b)] = root(a);
+    parent[root(c)] = root(a);
+  }
+  assert.equal(new Set(parent.map(root)).size, 2);
+  assert.notEqual(root(0), root(position.count - 1));
+});
